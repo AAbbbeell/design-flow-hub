@@ -1,0 +1,245 @@
+import { Sidebar } from "@/components/Sidebar";
+import { MessageThread } from "@/components/MessageThread";
+import { FeedbackCard } from "@/components/FeedbackCard";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card } from "@/components/ui/card";
+import { ArrowLeft, Download, Upload, ExternalLink } from "lucide-react";
+import { Link } from "react-router-dom";
+
+const mockMessages = [
+  {
+    id: "1",
+    sender: "Design Admin",
+    senderType: "admin" as const,
+    content: "Hi! I've uploaded the initial concepts for your review. Please let me know your thoughts on the color palette and overall direction.",
+    timestamp: "2 hours ago",
+  },
+  {
+    id: "2",
+    sender: "John Smith",
+    senderType: "client" as const,
+    content: "Thanks! I really like concept B. Could we explore a warmer color scheme though? Also, the typography looks great.",
+    timestamp: "1 hour ago",
+  },
+  {
+    id: "3",
+    sender: "Design Admin",
+    senderType: "admin" as const,
+    content: "Absolutely! I'll prepare some variations with warmer tones and have them ready for you tomorrow.",
+    timestamp: "45 minutes ago",
+  },
+];
+
+const mockFeedback = [
+  {
+    id: "1",
+    content: "The logo needs to be more modern and minimalist. Current version feels too busy.",
+    status: "implemented" as const,
+    timestamp: "3 days ago",
+    stage: "Concept Phase",
+  },
+  {
+    id: "2",
+    content: "Love the color palette! Can we see this in a darker variation as well?",
+    status: "reviewed" as const,
+    timestamp: "2 days ago",
+    stage: "Design Review",
+  },
+  {
+    id: "3",
+    content: "The typography hierarchy needs improvement on mobile devices.",
+    status: "pending" as const,
+    timestamp: "1 day ago",
+    stage: "Design Review",
+  },
+];
+
+const mockFiles = [
+  { name: "Brand_Concept_v2.pdf", size: "2.4 MB", date: "Dec 5, 2025" },
+  { name: "Logo_Variations.ai", size: "8.1 MB", date: "Dec 4, 2025" },
+  { name: "Style_Guide_Draft.pdf", size: "1.8 MB", date: "Dec 3, 2025" },
+  { name: "Mockups_Collection.zip", size: "24.3 MB", date: "Dec 2, 2025" },
+];
+
+const ProjectDetail = () => {
+  return (
+    <div className="flex min-h-screen">
+      <Sidebar />
+      
+      <main className="flex-1 ml-64">
+        {/* Header */}
+        <header className="bg-gradient-card border-b border-border">
+          <div className="px-8 py-6">
+            <Link to="/">
+              <Button variant="ghost" size="sm" className="mb-4 -ml-2">
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                Back to Dashboard
+              </Button>
+            </Link>
+            
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <div className="flex items-center gap-3 mb-2">
+                  <h1 className="text-3xl font-bold">Brand Identity Redesign</h1>
+                  <Badge className="bg-primary/10 text-primary">Active</Badge>
+                </div>
+                <p className="text-muted-foreground mb-4">TechStart Inc.</p>
+                <div className="flex items-center gap-6 text-sm">
+                  <div>
+                    <span className="text-muted-foreground">Stage: </span>
+                    <span className="font-medium">Concept Development</span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">Due: </span>
+                    <span className="font-medium">Dec 15, 2025</span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground">Progress: </span>
+                    <span className="font-medium">65%</span>
+                  </div>
+                </div>
+              </div>
+              <Button variant="outline">
+                <ExternalLink className="h-4 w-4 mr-2" />
+                View Contract
+              </Button>
+            </div>
+          </div>
+        </header>
+
+        {/* Content */}
+        <div className="p-8">
+          <Tabs defaultValue="overview" className="space-y-6">
+            <TabsList className="bg-muted">
+              <TabsTrigger value="overview">Overview</TabsTrigger>
+              <TabsTrigger value="messages">Messages</TabsTrigger>
+              <TabsTrigger value="feedback">Feedback</TabsTrigger>
+              <TabsTrigger value="files">Files</TabsTrigger>
+            </TabsList>
+
+            {/* Overview */}
+            <TabsContent value="overview" className="space-y-6">
+              <Card className="p-6">
+                <h3 className="font-semibold text-lg mb-4">Project Overview</h3>
+                <div className="space-y-4 text-sm">
+                  <div>
+                    <h4 className="font-medium mb-2">Objective</h4>
+                    <p className="text-muted-foreground leading-relaxed">
+                      Complete brand identity redesign including logo, color palette, typography system,
+                      and brand guidelines. The new identity should reflect modern tech aesthetics while
+                      maintaining approachability.
+                    </p>
+                  </div>
+                  <div>
+                    <h4 className="font-medium mb-2">Deliverables</h4>
+                    <ul className="list-disc list-inside text-muted-foreground space-y-1">
+                      <li>Primary and secondary logo variations</li>
+                      <li>Complete color palette with accessibility guidelines</li>
+                      <li>Typography system and usage examples</li>
+                      <li>Brand guidelines document (PDF)</li>
+                      <li>Digital asset package (AI, SVG, PNG formats)</li>
+                    </ul>
+                  </div>
+                </div>
+              </Card>
+
+              {/* Timeline */}
+              <Card className="p-6">
+                <h3 className="font-semibold text-lg mb-4">Project Timeline</h3>
+                <div className="space-y-4">
+                  {[
+                    { stage: "Discovery & Research", status: "completed", date: "Nov 15 - Nov 22" },
+                    { stage: "Concept Development", status: "active", date: "Nov 23 - Dec 10" },
+                    { stage: "Design Refinement", status: "upcoming", date: "Dec 11 - Dec 18" },
+                    { stage: "Final Delivery", status: "upcoming", date: "Dec 19 - Dec 22" },
+                  ].map((phase, i) => (
+                    <div key={i} className="flex items-center gap-4">
+                      <div
+                        className={`h-3 w-3 rounded-full ${
+                          phase.status === "completed"
+                            ? "bg-muted"
+                            : phase.status === "active"
+                            ? "bg-primary"
+                            : "bg-muted-foreground/20"
+                        }`}
+                      />
+                      <div className="flex-1">
+                        <p className="font-medium text-sm">{phase.stage}</p>
+                        <p className="text-xs text-muted-foreground">{phase.date}</p>
+                      </div>
+                      <Badge
+                        variant="secondary"
+                        className={
+                          phase.status === "completed"
+                            ? "bg-muted text-muted-foreground"
+                            : phase.status === "active"
+                            ? "bg-primary/10 text-primary"
+                            : ""
+                        }
+                      >
+                        {phase.status}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            </TabsContent>
+
+            {/* Messages */}
+            <TabsContent value="messages">
+              <MessageThread messages={mockMessages} />
+            </TabsContent>
+
+            {/* Feedback */}
+            <TabsContent value="feedback" className="space-y-4">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="font-semibold text-lg">Client Feedback</h3>
+                <Button size="sm" className="bg-gradient-hero hover:opacity-90">
+                  Request Feedback
+                </Button>
+              </div>
+              {mockFeedback.map((item) => (
+                <FeedbackCard key={item.id} feedback={item} />
+              ))}
+            </TabsContent>
+
+            {/* Files */}
+            <TabsContent value="files">
+              <Card className="p-6">
+                <div className="flex items-center justify-between mb-6">
+                  <h3 className="font-semibold text-lg">Project Files</h3>
+                  <Button size="sm" variant="outline">
+                    <Upload className="h-4 w-4 mr-2" />
+                    Upload File
+                  </Button>
+                </div>
+                <div className="space-y-3">
+                  {mockFiles.map((file, i) => (
+                    <div
+                      key={i}
+                      className="flex items-center justify-between p-4 rounded-lg border border-border hover:bg-secondary/50 transition-colors"
+                    >
+                      <div className="flex-1">
+                        <p className="font-medium text-sm">{file.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {file.size} • {file.date}
+                        </p>
+                      </div>
+                      <Button size="sm" variant="ghost">
+                        <Download className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        </div>
+      </main>
+    </div>
+  );
+};
+
+export default ProjectDetail;
