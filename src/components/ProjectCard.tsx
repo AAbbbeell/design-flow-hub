@@ -11,7 +11,7 @@ interface ProjectCardProps {
   stage: string;
   messages: number;
   files: number;
-  dueDate: string;
+  dueDate?: string;
   thumbnail?: string;
 }
 
@@ -82,10 +82,12 @@ export const ProjectCard = ({
               <Paperclip className="h-4 w-4" />
               <span>{files}</span>
             </div>
-            <div className="flex items-center gap-1.5 ml-auto">
-              <Calendar className="h-4 w-4" />
-              <span>{dueDate}</span>
-            </div>
+            {dueDate && (
+              <div className="flex items-center gap-1.5 ml-auto">
+                <Calendar className="h-4 w-4" />
+                <span>{dueDate}</span>
+              </div>
+            )}
           </div>
         </div>
       </Card>

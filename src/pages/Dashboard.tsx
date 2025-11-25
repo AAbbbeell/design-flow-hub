@@ -1,53 +1,71 @@
+import { useState, useEffect } from "react";
 import { Sidebar } from "@/components/Sidebar";
 import { ProjectCard } from "@/components/ProjectCard";
 import { Button } from "@/components/ui/button";
 import { Plus, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
-
-const mockProjects = [
-  {
-    id: "1",
-    title: "Brand Identity Redesign",
-    client: "TechStart Inc.",
-    status: "active" as const,
-    stage: "Concept Development",
-    messages: 12,
-    files: 8,
-    dueDate: "Dec 15, 2025",
-  },
-  {
-    id: "2",
-    title: "Website UI/UX Design",
-    client: "GreenLeaf Solutions",
-    status: "review" as const,
-    stage: "Design Review",
-    messages: 8,
-    files: 15,
-    dueDate: "Dec 20, 2025",
-  },
-  {
-    id: "3",
-    title: "Mobile App Design",
-    client: "FinFlow Corp",
-    status: "active" as const,
-    stage: "Wireframing",
-    messages: 5,
-    files: 3,
-    dueDate: "Jan 10, 2026",
-  },
-  {
-    id: "4",
-    title: "Marketing Materials",
-    client: "Urban Lifestyle Co.",
-    status: "completed" as const,
-    stage: "Final Delivery",
-    messages: 23,
-    files: 42,
-    dueDate: "Nov 28, 2025",
-  },
-];
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { useUserRole } from "@/hooks/useUserRole";
+import { useToast } from "@/hooks/use-toast";
 
 const Dashboard = () => {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [projects, setProjects] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+  const { isAdmin } = useUserRole();
+  const { toast } = useToast();
+
+  useEffect(() => {
+    fetchProjects();
+  }, [user, isAdmin]);
+
+  const fetchProjects = async () => {
+    if (!user) return;
+
+    try {
+      let query = supabase
+        .from('projects')
+        .select(`
+          *,
+          profiles:client_id (full_name, email),
+          messages (count),
+          files (count)
+        `)
+        .order('created_at', { ascending: false });
+
+      if (!isAdmin) {
+        query = query.eq('client_id', user.id);
+      }
+
+      const { data, error } = await query;
+
+      if (error) throw error;
+
+      setProjects(data || []);
+    } catch (error: any) {
+      toast({
+        title: 'Error loading projects',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filteredProjects = projects.filter((project) =>
+    searchQuery === "" ||
+    project.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    project.profiles?.full_name?.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const activeProjects = projects.filter(p => p.status === 'active').length;
+  const reviewProjects = projects.filter(p => p.status === 'review').length;
+  const totalMessages = projects.reduce((acc, p) => acc + (p.messages?.[0]?.count || 0), 0);
+  const totalFiles = projects.reduce((acc, p) => acc + (p.files?.[0]?.count || 0), 0);
+
   return (
     <div className="flex min-h-screen">
       <Sidebar />
@@ -63,10 +81,12 @@ const Dashboard = () => {
                   Manage your design projects and client communications
                 </p>
               </div>
-              <Button className="bg-gradient-hero hover:opacity-90">
-                <Plus className="h-4 w-4 mr-2" />
-                New Project
-              </Button>
+              {isAdmin && (
+                <Button className="bg-gradient-hero hover:opacity-90">
+                  <Plus className="h-4 w-4 mr-2" />
+                  New Project
+                </Button>
+              )}
             </div>
           </div>
         </header>
@@ -76,10 +96,10 @@ const Dashboard = () => {
           {/* Stats */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             {[
-              { label: "Active Projects", value: "6", trend: "+2 this week" },
-              { label: "Pending Reviews", value: "3", trend: "2 urgent" },
-              { label: "Messages", value: "24", trend: "8 unread" },
-              { label: "Deliverables", value: "12", trend: "4 due soon" },
+              { label: "Active Projects", value: activeProjects.toString(), trend: "In progress" },
+              { label: "Pending Reviews", value: reviewProjects.toString(), trend: "Awaiting feedback" },
+              { label: "Messages", value: totalMessages.toString(), trend: "Total communications" },
+              { label: "Files", value: totalFiles.toString(), trend: "Total deliverables" },
             ].map((stat, i) => (
               <div
                 key={i}
@@ -99,18 +119,42 @@ const Dashboard = () => {
               <Input
                 placeholder="Search projects..."
                 className="pl-9"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
               />
             </div>
           </div>
 
           {/* Projects Grid */}
           <div>
-            <h2 className="text-xl font-semibold mb-4">Active Projects</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {mockProjects.map((project) => (
-                <ProjectCard key={project.id} {...project} />
-              ))}
-            </div>
+            <h2 className="text-xl font-semibold mb-4">
+              {isAdmin ? 'All Projects' : 'Your Projects'}
+            </h2>
+            {loading ? (
+              <div className="text-center py-12 text-muted-foreground">
+                Loading projects...
+              </div>
+            ) : filteredProjects.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredProjects.map((project) => (
+                  <ProjectCard
+                    key={project.id}
+                    id={project.id}
+                    title={project.title}
+                    client={project.profiles?.full_name || project.profiles?.email || 'Unknown'}
+                    status={project.status}
+                    stage={project.stage}
+                    messages={project.messages?.[0]?.count || 0}
+                    files={project.files?.[0]?.count || 0}
+                    dueDate={project.due_date ? new Date(project.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : undefined}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-12 text-muted-foreground">
+                {searchQuery ? 'No projects found matching your search.' : 'No projects yet.'}
+              </div>
+            )}
           </div>
         </div>
       </main>
