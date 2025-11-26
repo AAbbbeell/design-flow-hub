@@ -15,10 +15,9 @@ interface Message {
 
 interface MessageThreadProps {
   messages: Message[];
-  isClient?: boolean;
 }
 
-export const MessageThread = ({ messages, isClient = false }: MessageThreadProps) => {
+export const MessageThread = ({ messages }: MessageThreadProps) => {
   const [newMessage, setNewMessage] = useState("");
 
   const handleSend = () => {
@@ -32,71 +31,61 @@ export const MessageThread = ({ messages, isClient = false }: MessageThreadProps
     <div className="space-y-6">
       {/* Messages */}
       <div className="space-y-4">
-        {messages.length === 0 ? (
-          <Card className="p-8">
-            <div className="text-center text-muted-foreground">
-              No messages yet
+        {messages.map((message) => (
+          <Card
+            key={message.id}
+            className={`p-4 ${
+              message.senderType === "admin"
+                ? "bg-primary/5 border-primary/20"
+                : "bg-card"
+            }`}
+          >
+            <div className="flex gap-3">
+              <Avatar className="h-10 w-10 shrink-0">
+                <AvatarFallback
+                  className={
+                    message.senderType === "admin"
+                      ? "bg-gradient-hero text-white"
+                      : "bg-secondary"
+                  }
+                >
+                  {message.sender.charAt(0).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <div className="flex-1 space-y-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-medium text-sm">{message.sender}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {message.timestamp}
+                  </span>
+                </div>
+                <p className="text-sm leading-relaxed">{message.content}</p>
+              </div>
             </div>
           </Card>
-        ) : (
-          messages.map((message) => (
-            <Card
-              key={message.id}
-              className={`p-4 ${
-                message.senderType === "admin"
-                  ? "bg-primary/5 border-primary/20"
-                  : "bg-card"
-              }`}
-            >
-              <div className="flex gap-3">
-                <Avatar className="h-10 w-10 shrink-0">
-                  <AvatarFallback
-                    className={
-                      message.senderType === "admin"
-                        ? "bg-gradient-hero text-white"
-                        : "bg-secondary"
-                    }
-                  >
-                    {message.sender.charAt(0).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="flex-1 space-y-1">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="font-medium text-sm">{message.sender}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {message.timestamp}
-                    </span>
-                  </div>
-                  <p className="text-sm leading-relaxed">{message.content}</p>
-                </div>
-              </div>
-            </Card>
-          ))
-        )}
+        ))}
       </div>
 
-      {/* Input - Only show if not client view */}
-      {!isClient && (
-        <Card className="p-4">
-          <div className="space-y-3">
-            <Textarea
-              placeholder="Type your message..."
-              value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
-              className="min-h-[100px] resize-none"
-            />
-            <div className="flex justify-end">
-              <Button
-                onClick={handleSend}
-                className="bg-gradient-hero hover:opacity-90"
-              >
-                <Send className="h-4 w-4 mr-2" />
-                Send Message
-              </Button>
-            </div>
+      {/* Input */}
+      <Card className="p-4">
+        <div className="space-y-3">
+          <Textarea
+            placeholder="Type your message..."
+            value={newMessage}
+            onChange={(e) => setNewMessage(e.target.value)}
+            className="min-h-[100px] resize-none"
+          />
+          <div className="flex justify-end">
+            <Button
+              onClick={handleSend}
+              className="bg-gradient-hero hover:opacity-90"
+            >
+              <Send className="h-4 w-4 mr-2" />
+              Send Message
+            </Button>
           </div>
-        </Card>
-      )}
+        </div>
+      </Card>
     </div>
   );
 };
