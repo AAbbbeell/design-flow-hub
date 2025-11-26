@@ -43,7 +43,13 @@ const Dashboard = () => {
 
       if (error) throw error;
 
-      setProjects(data || []);
+      // Ensure all projects have access_token
+      const projectsWithTokens = (data || []).map(project => ({
+        ...project,
+        access_token: project.access_token || 'generating...'
+      }));
+
+      setProjects(projectsWithTokens);
     } catch (error: any) {
       toast({
         title: 'Error loading projects',
@@ -147,6 +153,7 @@ const Dashboard = () => {
                     messages={project.messages?.[0]?.count || 0}
                     files={project.files?.[0]?.count || 0}
                     dueDate={project.due_date ? new Date(project.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : undefined}
+                    accessToken={project.access_token}
                   />
                 ))}
               </div>

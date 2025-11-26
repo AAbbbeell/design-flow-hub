@@ -1,1 +1,4 @@
 project_id = "xxufbdplzswvjaqwbgxa"
+
+[functions.verify-portal-access]
+verify_jwt = false
