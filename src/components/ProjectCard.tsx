@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { MessageSquare, Paperclip, Calendar } from "lucide-react";
 import { Link } from "react-router-dom";
+import { ShareableLink } from "@/components/ShareableLink";
+import { useUserRole } from "@/hooks/useUserRole";
 
 interface ProjectCardProps {
   id: string;
@@ -13,6 +16,7 @@ interface ProjectCardProps {
   files: number;
   dueDate?: string;
   thumbnail?: string;
+  accessToken?: string;
 }
 
 const statusConfig = {
@@ -31,12 +35,15 @@ export const ProjectCard = ({
   files,
   dueDate,
   thumbnail,
+  accessToken,
 }: ProjectCardProps) => {
   const statusStyle = statusConfig[status];
+  const { isAdmin } = useUserRole();
+  const [currentToken, setCurrentToken] = useState(accessToken || '');
 
   return (
-    <Link to={`/project/${id}`}>
-      <Card className="group overflow-hidden hover:shadow-medium transition-all duration-300 cursor-pointer border-border">
+    <Card className="group overflow-hidden hover:shadow-medium transition-all duration-300 border-border">
+      <Link to={`/project/${id}`}>
         {/* Thumbnail */}
         <div className="aspect-video bg-gradient-card relative overflow-hidden">
           {thumbnail ? (
@@ -52,7 +59,7 @@ export const ProjectCard = ({
         </div>
 
         {/* Content */}
-        <div className="p-5 space-y-4">
+        <div className="p-5 space-y-4 cursor-pointer">
           {/* Header */}
           <div className="space-y-2">
             <div className="flex items-start justify-between gap-2">
@@ -90,7 +97,18 @@ export const ProjectCard = ({
             )}
           </div>
         </div>
-      </Card>
-    </Link>
+      </Link>
+
+      {/* Share Link Button - Only for admins */}
+      {isAdmin && currentToken && (
+        <div className="px-5 pb-4" onClick={(e) => e.stopPropagation()}>
+          <ShareableLink 
+            projectId={id} 
+            accessToken={currentToken}
+            onTokenRegenerated={setCurrentToken}
+          />
+        </div>
+      )}
+    </Card>
   );
 };

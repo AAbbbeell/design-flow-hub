@@ -157,33 +157,39 @@ export type Database = {
       }
       projects: {
         Row: {
+          access_token: string | null
           client_id: string
           created_at: string | null
           description: string | null
           due_date: string | null
           id: string
+          last_accessed_at: string | null
           stage: string
           status: string
           title: string
           updated_at: string | null
         }
         Insert: {
+          access_token?: string | null
           client_id: string
           created_at?: string | null
           description?: string | null
           due_date?: string | null
           id?: string
+          last_accessed_at?: string | null
           stage?: string
           status?: string
           title: string
           updated_at?: string | null
         }
         Update: {
+          access_token?: string | null
           client_id?: string
           created_at?: string | null
           description?: string | null
           due_date?: string | null
           id?: string
+          last_accessed_at?: string | null
           stage?: string
           status?: string
           title?: string
@@ -223,6 +229,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      regenerate_project_access_token: {
+        Args: { project_id: string }
+        Returns: string
       }
     }
     Enums: {
