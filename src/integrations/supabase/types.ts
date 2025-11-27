@@ -158,7 +158,7 @@ export type Database = {
       projects: {
         Row: {
           access_token: string | null
-          client_id: string
+          client_id: string | null
           client_name: string | null
           created_at: string | null
           description: string | null
@@ -172,7 +172,7 @@ export type Database = {
         }
         Insert: {
           access_token?: string | null
-          client_id: string
+          client_id?: string | null
           client_name?: string | null
           created_at?: string | null
           description?: string | null
@@ -186,7 +186,7 @@ export type Database = {
         }
         Update: {
           access_token?: string | null
-          client_id?: string
+          client_id?: string | null
           client_name?: string | null
           created_at?: string | null
           description?: string | null
