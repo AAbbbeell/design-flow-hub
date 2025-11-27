@@ -3,51 +3,38 @@ import { ProjectCard } from "@/components/ProjectCard";
 import { Button } from "@/components/ui/button";
 import { Plus, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
-
-const mockProjects = [
-  {
-    id: "1",
-    title: "Brand Identity Redesign",
-    client: "TechStart Inc.",
-    status: "active" as const,
-    stage: "Concept Development",
-    messages: 12,
-    files: 8,
-    dueDate: "Dec 15, 2025",
-  },
-  {
-    id: "2",
-    title: "Website UI/UX Design",
-    client: "GreenLeaf Solutions",
-    status: "review" as const,
-    stage: "Design Review",
-    messages: 8,
-    files: 15,
-    dueDate: "Dec 20, 2025",
-  },
-  {
-    id: "3",
-    title: "Mobile App Design",
-    client: "FinFlow Corp",
-    status: "active" as const,
-    stage: "Wireframing",
-    messages: 5,
-    files: 3,
-    dueDate: "Jan 10, 2026",
-  },
-  {
-    id: "4",
-    title: "Marketing Materials",
-    client: "Urban Lifestyle Co.",
-    status: "completed" as const,
-    stage: "Final Delivery",
-    messages: 23,
-    files: 42,
-    dueDate: "Nov 28, 2025",
-  },
-];
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { format } from "date-fns";
 
 const Dashboard = () => {
+  const { data: projects, isLoading } = useQuery({
+    queryKey: ['projects'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('projects')
+        .select(`
+          *,
+          messages:messages(count),
+          files:files(count)
+        `)
+        .order('created_at', { ascending: false });
+      
+      if (error) throw error;
+      
+      return data?.map(project => ({
+        id: project.id,
+        title: project.title,
+        client: project.client_name || 'Unknown Client',
+        status: project.status as "active" | "review" | "completed",
+        stage: project.stage,
+        messages: project.messages?.[0]?.count || 0,
+        files: project.files?.[0]?.count || 0,
+        dueDate: project.due_date ? format(new Date(project.due_date), 'MMM dd, yyyy') : 'No due date',
+      })) || [];
+    },
+  });
+
   return (
     <div className="flex min-h-screen">
       <Sidebar />
@@ -106,11 +93,17 @@ const Dashboard = () => {
           {/* Projects Grid */}
           <div>
             <h2 className="text-xl font-semibold mb-4">Active Projects</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {mockProjects.map((project) => (
-                <ProjectCard key={project.id} {...project} />
-              ))}
-            </div>
+            {isLoading ? (
+              <div className="text-muted-foreground">Loading projects...</div>
+            ) : projects && projects.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {projects.map((project) => (
+                  <ProjectCard key={project.id} {...project} />
+                ))}
+              </div>
+            ) : (
+              <div className="text-muted-foreground">No projects found</div>
+            )}
           </div>
         </div>
       </main>
