@@ -14,7 +14,26 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      project_timelines: {
+        Row: {
+          project_id: string
+          timeline: Json | null
+          created_at: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          project_id: string
+          timeline?: Json | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          project_id?: string
+          timeline?: Json | null
+          created_at?: string | null
+          updated_at?: string | null
+        }
+      }
     }
     Views: {
       [_ in never]: never

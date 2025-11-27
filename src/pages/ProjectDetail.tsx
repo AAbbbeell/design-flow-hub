@@ -5,8 +5,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, Download, Upload, ExternalLink } from "lucide-react";
-import { Link } from "react-router-dom";
+import { ArrowLeft, Download, Upload, ExternalLink, Link2 } from "lucide-react";
+import { Link, useParams } from "react-router-dom";
+import { useState } from "react";
 
 const mockMessages = [
   {
@@ -64,6 +65,9 @@ const mockFiles = [
 ];
 
 const ProjectDetail = () => {
+  const params = useParams();
+  const projectId = params.id ?? "1";
+  const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/share/${projectId}` : "";
   return (
     <div className="flex min-h-screen">
       <Sidebar />
@@ -101,10 +105,16 @@ const ProjectDetail = () => {
                   </div>
                 </div>
               </div>
-              <Button variant="outline">
-                <ExternalLink className="h-4 w-4 mr-2" />
-                View Contract
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" onClick={() => { navigator.clipboard?.writeText(shareUrl).then(()=> alert('Share link copied')) }}>
+                  <Link2 className="h-4 w-4 mr-2" />
+                  Share
+                </Button>
+                <Button variant="outline">
+                  <ExternalLink className="h-4 w-4 mr-2" />
+                  View Contract
+                </Button>
+              </div>
             </div>
           </div>
         </header>
@@ -148,42 +158,7 @@ const ProjectDetail = () => {
               {/* Timeline */}
               <Card className="p-6">
                 <h3 className="font-semibold text-lg mb-4">Project Timeline</h3>
-                <div className="space-y-4">
-                  {[
-                    { stage: "Discovery & Research", status: "completed", date: "Nov 15 - Nov 22" },
-                    { stage: "Concept Development", status: "active", date: "Nov 23 - Dec 10" },
-                    { stage: "Design Refinement", status: "upcoming", date: "Dec 11 - Dec 18" },
-                    { stage: "Final Delivery", status: "upcoming", date: "Dec 19 - Dec 22" },
-                  ].map((phase, i) => (
-                    <div key={i} className="flex items-center gap-4">
-                      <div
-                        className={`h-3 w-3 rounded-full ${
-                          phase.status === "completed"
-                            ? "bg-muted"
-                            : phase.status === "active"
-                            ? "bg-primary"
-                            : "bg-muted-foreground/20"
-                        }`}
-                      />
-                      <div className="flex-1">
-                        <p className="font-medium text-sm">{phase.stage}</p>
-                        <p className="text-xs text-muted-foreground">{phase.date}</p>
-                      </div>
-                      <Badge
-                        variant="secondary"
-                        className={
-                          phase.status === "completed"
-                            ? "bg-muted text-muted-foreground"
-                            : phase.status === "active"
-                            ? "bg-primary/10 text-primary"
-                            : ""
-                        }
-                      >
-                        {phase.status}
-                      </Badge>
-                    </div>
-                  ))}
-                </div>
+                <TimelineEditor />
               </Card>
             </TabsContent>
 
@@ -243,3 +218,122 @@ const ProjectDetail = () => {
 };
 
 export default ProjectDetail;
+
+// Inline timeline editor (local state only)
+function TimelineEditor() {
+  type Phase = { stage: string; status: "completed" | "active" | "upcoming"; date: string };
+
+  const [timeline, setTimeline] = useState<Phase[]>([
+    { stage: "Discovery & Research", status: "completed", date: "Nov 15 - Nov 22" },
+    { stage: "Concept Development", status: "active", date: "Nov 23 - Dec 10" },
+    { stage: "Design Refinement", status: "upcoming", date: "Dec 11 - Dec 18" },
+    { stage: "Final Delivery", status: "upcoming", date: "Dec 19 - Dec 22" },
+  ]);
+
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [draft, setDraft] = useState<Phase | null>(null);
+
+  function startEdit(i: number) {
+    setEditingIndex(i);
+    setDraft({ ...timeline[i] });
+  }
+
+  function saveEdit() {
+    if (editingIndex === null || !draft) return;
+    const next = [...timeline];
+    next[editingIndex] = draft;
+    setTimeline(next);
+    setEditingIndex(null);
+    setDraft(null);
+  }
+
+  function cancelEdit() {
+    setEditingIndex(null);
+    setDraft(null);
+  }
+
+  function addPhase() {
+    const next = [...timeline, { stage: "New Phase", status: "upcoming", date: "TBD" }];
+    setTimeline(next);
+    setEditingIndex(next.length - 1);
+    setDraft({ ...next[next.length - 1] });
+  }
+
+  function deletePhase(i: number) {
+    const next = timeline.filter((_, idx) => idx !== i);
+    setTimeline(next);
+    setEditingIndex(null);
+    setDraft(null);
+  }
+
+  return (
+    <div className="space-y-4">
+      {timeline.map((phase, i) => (
+        <div key={i} className="flex items-center gap-4">
+          <div
+            className={`h-3 w-3 rounded-full ${
+              phase.status === "completed" ? "bg-muted" : phase.status === "active" ? "bg-primary" : "bg-muted-foreground/20"
+            }`}
+          />
+
+          {editingIndex === i && draft ? (
+            <div className="flex-1 flex flex-col gap-2">
+              <input
+                className="w-full rounded border border-border px-3 py-2"
+                value={draft.stage}
+                onChange={(e) => setDraft({ ...draft, stage: e.target.value })}
+              />
+              <div className="flex gap-2">
+                <select
+                  className="rounded border border-border px-2 py-1"
+                  value={draft.status}
+                  onChange={(e) => setDraft({ ...draft, status: e.target.value as Phase['status'] })}
+                >
+                  <option value="completed">completed</option>
+                  <option value="active">active</option>
+                  <option value="upcoming">upcoming</option>
+                </select>
+                <input
+                  className="flex-1 rounded border border-border px-3 py-2"
+                  value={draft.date}
+                  onChange={(e) => setDraft({ ...draft, date: e.target.value })}
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" onClick={saveEdit}>Save</Button>
+                <Button size="sm" variant="outline" onClick={cancelEdit}>Cancel</Button>
+                <Button size="sm" variant="ghost" onClick={() => deletePhase(i)}>Delete</Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="flex-1">
+                <p className="font-medium text-sm">{phase.stage}</p>
+                <p className="text-xs text-muted-foreground">{phase.date}</p>
+              </div>
+              <div className="flex items-center gap-3">
+                <Badge
+                  variant="secondary"
+                  className={
+                    phase.status === "completed"
+                      ? "bg-muted text-muted-foreground"
+                      : phase.status === "active"
+                      ? "bg-primary/10 text-primary"
+                      : ""
+                  }
+                >
+                  {phase.status}
+                </Badge>
+                <Button size="sm" variant="outline" onClick={() => startEdit(i)}>Edit</Button>
+              </div>
+            </>
+          )}
+        </div>
+      ))}
+
+      <div>
+        <Button size="sm" onClick={addPhase}>Add Phase</Button>
+      </div>
+    </div>
+  );
+}

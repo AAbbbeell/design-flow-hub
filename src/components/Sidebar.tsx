@@ -15,7 +15,7 @@ export const Sidebar = () => {
       {/* Logo */}
       <div className="h-16 flex items-center px-6 border-b border-border">
         <h1 className="text-xl font-bold bg-gradient-hero bg-clip-text text-transparent">
-          DesignHub
+          AB DesignHub
         </h1>
       </div>
 
