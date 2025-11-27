@@ -159,6 +159,7 @@ export type Database = {
         Row: {
           access_token: string | null
           client_id: string
+          client_name: string | null
           created_at: string | null
           description: string | null
           due_date: string | null
@@ -172,6 +173,7 @@ export type Database = {
         Insert: {
           access_token?: string | null
           client_id: string
+          client_name?: string | null
           created_at?: string | null
           description?: string | null
           due_date?: string | null
@@ -185,6 +187,7 @@ export type Database = {
         Update: {
           access_token?: string | null
           client_id?: string
+          client_name?: string | null
           created_at?: string | null
           description?: string | null
           due_date?: string | null
