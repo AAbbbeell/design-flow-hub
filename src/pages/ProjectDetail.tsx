@@ -253,7 +253,7 @@ function TimelineEditor() {
   }
 
   function addPhase() {
-    const next = [...timeline, { stage: "New Phase", status: "upcoming", date: "TBD" }];
+    const next = [...timeline, { stage: "New Phase", status: "upcoming" as const, date: "TBD" }];
     setTimeline(next);
     setEditingIndex(next.length - 1);
     setDraft({ ...next[next.length - 1] });
