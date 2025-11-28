@@ -7,7 +7,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { ArrowLeft, Download, Upload, ExternalLink, Link2 } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 const mockMessages = [
   {
@@ -158,7 +160,7 @@ const ProjectDetail = () => {
               {/* Timeline */}
               <Card className="p-6">
                 <h3 className="font-semibold text-lg mb-4">Project Timeline</h3>
-                <TimelineEditor />
+                <TimelineEditor projectId={projectId} />
               </Card>
             </TabsContent>
 
@@ -219,32 +221,77 @@ const ProjectDetail = () => {
 
 export default ProjectDetail;
 
-// Inline timeline editor (local state only)
-function TimelineEditor() {
+// Timeline editor with database persistence
+function TimelineEditor({ projectId }: { projectId: string }) {
   type Phase = { stage: string; status: "completed" | "active" | "upcoming"; date: string };
+  const { toast } = useToast();
 
-  const [timeline, setTimeline] = useState<Phase[]>([
-    { stage: "Discovery & Research", status: "completed", date: "Nov 15 - Nov 22" },
-    { stage: "Concept Development", status: "active", date: "Nov 23 - Dec 10" },
-    { stage: "Design Refinement", status: "upcoming", date: "Dec 11 - Dec 18" },
-    { stage: "Final Delivery", status: "upcoming", date: "Dec 19 - Dec 22" },
-  ]);
-
+  const [timeline, setTimeline] = useState<Phase[]>([]);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [draft, setDraft] = useState<Phase | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  // Load timeline from database
+  useEffect(() => {
+    async function loadTimeline() {
+      const { data, error } = await supabase
+        .from('projects')
+        .select('timeline')
+        .eq('id', projectId)
+        .single();
+
+      if (error) {
+        console.error('Error loading timeline:', error);
+        toast({ title: "Error loading timeline", variant: "destructive" });
+      } else if (data?.timeline && Array.isArray(data.timeline)) {
+        setTimeline(data.timeline as Phase[]);
+      } else {
+        // Initialize with default timeline if none exists
+        const defaultTimeline = [
+          { stage: "Discovery & Research", status: "completed" as const, date: "Nov 15 - Nov 22" },
+          { stage: "Concept Development", status: "active" as const, date: "Nov 23 - Dec 10" },
+          { stage: "Design Refinement", status: "upcoming" as const, date: "Dec 11 - Dec 18" },
+          { stage: "Final Delivery", status: "upcoming" as const, date: "Dec 19 - Dec 22" },
+        ];
+        setTimeline(defaultTimeline);
+        await saveTimelineToDb(defaultTimeline);
+      }
+      setLoading(false);
+    }
+    loadTimeline();
+  }, [projectId]);
+
+  // Save timeline to database
+  async function saveTimelineToDb(newTimeline: Phase[]) {
+    const { error } = await supabase
+      .from('projects')
+      .update({ timeline: newTimeline })
+      .eq('id', projectId);
+
+    if (error) {
+      console.error('Error saving timeline:', error);
+      toast({ title: "Error saving timeline", variant: "destructive" });
+      return false;
+    }
+    return true;
+  }
 
   function startEdit(i: number) {
     setEditingIndex(i);
     setDraft({ ...timeline[i] });
   }
 
-  function saveEdit() {
+  async function saveEdit() {
     if (editingIndex === null || !draft) return;
     const next = [...timeline];
     next[editingIndex] = draft;
-    setTimeline(next);
-    setEditingIndex(null);
-    setDraft(null);
+    const success = await saveTimelineToDb(next);
+    if (success) {
+      setTimeline(next);
+      setEditingIndex(null);
+      setDraft(null);
+      toast({ title: "Timeline updated" });
+    }
   }
 
   function cancelEdit() {
@@ -252,18 +299,29 @@ function TimelineEditor() {
     setDraft(null);
   }
 
-  function addPhase() {
+  async function addPhase() {
     const next = [...timeline, { stage: "New Phase", status: "upcoming" as const, date: "TBD" }];
-    setTimeline(next);
-    setEditingIndex(next.length - 1);
-    setDraft({ ...next[next.length - 1] });
+    const success = await saveTimelineToDb(next);
+    if (success) {
+      setTimeline(next);
+      setEditingIndex(next.length - 1);
+      setDraft({ ...next[next.length - 1] });
+    }
   }
 
-  function deletePhase(i: number) {
+  async function deletePhase(i: number) {
     const next = timeline.filter((_, idx) => idx !== i);
-    setTimeline(next);
-    setEditingIndex(null);
-    setDraft(null);
+    const success = await saveTimelineToDb(next);
+    if (success) {
+      setTimeline(next);
+      setEditingIndex(null);
+      setDraft(null);
+      toast({ title: "Phase deleted" });
+    }
+  }
+
+  if (loading) {
+    return <div className="text-sm text-muted-foreground">Loading timeline...</div>;
   }
 
   return (

@@ -167,6 +167,7 @@ export type Database = {
           last_accessed_at: string | null
           stage: string
           status: string
+          timeline: Json | null
           title: string
           updated_at: string | null
         }
@@ -181,6 +182,7 @@ export type Database = {
           last_accessed_at?: string | null
           stage?: string
           status?: string
+          timeline?: Json | null
           title: string
           updated_at?: string | null
         }
@@ -195,6 +197,7 @@ export type Database = {
           last_accessed_at?: string | null
           stage?: string
           status?: string
+          timeline?: Json | null
           title?: string
           updated_at?: string | null
         }
