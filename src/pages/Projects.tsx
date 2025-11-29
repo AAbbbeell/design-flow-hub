@@ -37,16 +37,27 @@ const Projects = () => {
       
       if (error) throw error;
       
-      return data?.map(project => ({
-        id: project.id,
-        title: project.title,
-        client: project.client_name || 'Unknown Client',
-        status: project.status as "active" | "review" | "completed",
-        stage: project.stage,
-        messages: project.messages?.[0]?.count || 0,
-        files: project.files?.[0]?.count || 0,
-        dueDate: project.due_date ? format(new Date(project.due_date), 'MMM dd, yyyy') : 'No due date',
-      })) || [];
+      return data?.map(project => {
+        // Extract active stage from timeline
+        let currentStage = project.stage;
+        if (project.timeline && Array.isArray(project.timeline)) {
+          const activePhase = (project.timeline as any[]).find((phase: any) => phase.status === 'active');
+          if (activePhase?.stage) {
+            currentStage = activePhase.stage;
+          }
+        }
+        
+        return {
+          id: project.id,
+          title: project.title,
+          client: project.client_name || 'Unknown Client',
+          status: project.status as "active" | "review" | "completed",
+          stage: currentStage,
+          messages: project.messages?.[0]?.count || 0,
+          files: project.files?.[0]?.count || 0,
+          dueDate: project.due_date ? format(new Date(project.due_date), 'MMM dd, yyyy') : 'No due date',
+        };
+      }) || [];
     },
   });
 

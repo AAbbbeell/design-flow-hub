@@ -316,9 +316,16 @@ function TimelineEditor({ projectId, onTimelineUpdate }: { projectId: string; on
 
   // Save timeline to database
   async function saveTimelineToDb(newTimeline: Phase[]) {
+    // Find the active stage to update the project's stage field
+    const activePhase = newTimeline.find(phase => phase.status === 'active');
+    const updateData: any = { timeline: newTimeline };
+    if (activePhase) {
+      updateData.stage = activePhase.stage;
+    }
+
     const { error } = await supabase
       .from('projects')
-      .update({ timeline: newTimeline })
+      .update(updateData)
       .eq('id', projectId);
 
     if (error) {
