@@ -3,11 +3,26 @@ import { ProjectCard } from "@/components/ProjectCard";
 import { Button } from "@/components/ui/button";
 import { Plus, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
+import { useState } from "react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 
 const Projects = () => {
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [clientName, setClientName] = useState("");
+  const [description, setDescription] = useState("");
+  const [dueDate, setDueDate] = useState("");
+  const { toast } = useToast();
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+
   const { data: projects, isLoading } = useQuery({
     queryKey: ['all-projects'],
     queryFn: async () => {
@@ -35,6 +50,56 @@ const Projects = () => {
     },
   });
 
+  const createProjectMutation = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase
+        .from('projects')
+        .insert({
+          title,
+          client_name: clientName,
+          description,
+          due_date: dueDate || null,
+          client_id: user?.id,
+          status: 'active',
+          stage: 'discovery'
+        });
+      
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Project created",
+        description: "Your new project has been created successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ['all-projects'] });
+      setOpen(false);
+      setTitle("");
+      setClientName("");
+      setDescription("");
+      setDueDate("");
+    },
+    onError: (error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) {
+      toast({
+        title: "Error",
+        description: "Project title is required",
+        variant: "destructive",
+      });
+      return;
+    }
+    createProjectMutation.mutate();
+  };
+
   return (
     <div className="flex min-h-screen">
       <Sidebar />
@@ -50,10 +115,65 @@ const Projects = () => {
                   Browse and manage all projects in one place
                 </p>
               </div>
-              <Button className="bg-gradient-hero hover:opacity-90">
-                <Plus className="h-4 w-4 mr-2" />
-                New Project
-              </Button>
+              <Dialog open={open} onOpenChange={setOpen}>
+                <DialogTrigger asChild>
+                  <Button className="bg-gradient-hero hover:opacity-90">
+                    <Plus className="h-4 w-4 mr-2" />
+                    New Project
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Create New Project</DialogTitle>
+                    <DialogDescription>
+                      Fill in the details to create a new project
+                    </DialogDescription>
+                  </DialogHeader>
+                  <form onSubmit={handleSubmit} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="title">Project Title *</Label>
+                      <Input
+                        id="title"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        placeholder="Enter project title"
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="clientName">Client Name</Label>
+                      <Input
+                        id="clientName"
+                        value={clientName}
+                        onChange={(e) => setClientName(e.target.value)}
+                        placeholder="Enter client name"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="description">Description</Label>
+                      <Textarea
+                        id="description"
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        placeholder="Enter project description"
+                        rows={3}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="dueDate">Due Date</Label>
+                      <Input
+                        id="dueDate"
+                        type="date"
+                        value={dueDate}
+                        onChange={(e) => setDueDate(e.target.value)}
+                      />
+                    </div>
+                    <Button type="submit" className="w-full" disabled={createProjectMutation.isPending}>
+                      {createProjectMutation.isPending ? "Creating..." : "Create Project"}
+                    </Button>
+                  </form>
+                </DialogContent>
+              </Dialog>
             </div>
           </div>
         </header>
