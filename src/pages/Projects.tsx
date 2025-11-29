@@ -39,7 +39,7 @@ const Projects = () => {
       
       return data?.map(project => {
         // Extract active stage from timeline
-        let currentStage = project.stage;
+        let currentStage = 'No active stage';
         if (project.timeline && Array.isArray(project.timeline)) {
           const activePhase = (project.timeline as any[]).find((phase: any) => phase.status === 'active');
           if (activePhase?.stage) {

@@ -89,9 +89,9 @@ const ProjectDetail = () => {
         // Find the active stage from timeline
         if (data?.timeline && Array.isArray(data.timeline)) {
           const activePhase = (data.timeline as any[]).find((phase: any) => phase.status === 'active');
-          setCurrentStage(activePhase?.stage || data.stage || 'No active stage');
+          setCurrentStage(activePhase?.stage || 'No active stage');
         } else {
-          setCurrentStage(data.stage || 'No active stage');
+          setCurrentStage('No active stage');
         }
       }
       setLoading(false);
@@ -316,16 +316,9 @@ function TimelineEditor({ projectId, onTimelineUpdate }: { projectId: string; on
 
   // Save timeline to database
   async function saveTimelineToDb(newTimeline: Phase[]) {
-    // Find the active stage to update the project's stage field
-    const activePhase = newTimeline.find(phase => phase.status === 'active');
-    const updateData: any = { timeline: newTimeline };
-    if (activePhase) {
-      updateData.stage = activePhase.stage;
-    }
-
     const { error } = await supabase
       .from('projects')
-      .update(updateData)
+      .update({ timeline: newTimeline })
       .eq('id', projectId);
 
     if (error) {

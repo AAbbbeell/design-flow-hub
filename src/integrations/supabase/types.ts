@@ -165,7 +165,6 @@ export type Database = {
           due_date: string | null
           id: string
           last_accessed_at: string | null
-          stage: string
           status: string
           timeline: Json | null
           title: string
@@ -180,7 +179,6 @@ export type Database = {
           due_date?: string | null
           id?: string
           last_accessed_at?: string | null
-          stage?: string
           status?: string
           timeline?: Json | null
           title: string
@@ -195,7 +193,6 @@ export type Database = {
           due_date?: string | null
           id?: string
           last_accessed_at?: string | null
-          stage?: string
           status?: string
           timeline?: Json | null
           title?: string
