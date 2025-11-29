@@ -72,6 +72,7 @@ const ProjectDetail = () => {
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/share/${projectId}` : "";
   const [project, setProject] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [currentStage, setCurrentStage] = useState<string>("");
 
   useEffect(() => {
     async function loadProject() {
@@ -85,6 +86,13 @@ const ProjectDetail = () => {
         console.error('Error loading project:', error);
       } else {
         setProject(data);
+        // Find the active stage from timeline
+        if (data?.timeline && Array.isArray(data.timeline)) {
+          const activePhase = (data.timeline as any[]).find((phase: any) => phase.status === 'active');
+          setCurrentStage(activePhase?.stage || data.stage || 'No active stage');
+        } else {
+          setCurrentStage(data.stage || 'No active stage');
+        }
       }
       setLoading(false);
     }
@@ -138,7 +146,7 @@ const ProjectDetail = () => {
                 <div className="flex items-center gap-6 text-sm">
                   <div>
                     <span className="text-muted-foreground">Stage: </span>
-                    <span className="font-medium">{project.stage}</span>
+                    <span className="font-medium">{currentStage}</span>
                   </div>
                   <div>
                     <span className="text-muted-foreground">Due: </span>
@@ -199,7 +207,13 @@ const ProjectDetail = () => {
               {/* Timeline */}
               <Card className="p-6">
                 <h3 className="font-semibold text-lg mb-4">Project Timeline</h3>
-                <TimelineEditor projectId={projectId} />
+                <TimelineEditor 
+                  projectId={projectId} 
+                  onTimelineUpdate={(timeline) => {
+                    const activePhase = timeline.find((phase: any) => phase.status === 'active');
+                    setCurrentStage(activePhase?.stage || 'No active stage');
+                  }}
+                />
               </Card>
             </TabsContent>
 
@@ -261,7 +275,7 @@ const ProjectDetail = () => {
 export default ProjectDetail;
 
 // Timeline editor with database persistence
-function TimelineEditor({ projectId }: { projectId: string }) {
+function TimelineEditor({ projectId, onTimelineUpdate }: { projectId: string; onTimelineUpdate?: (timeline: any[]) => void }) {
   type Phase = { stage: string; status: "completed" | "active" | "upcoming"; date: string };
   const { toast } = useToast();
 
@@ -329,6 +343,7 @@ function TimelineEditor({ projectId }: { projectId: string }) {
       setTimeline(next);
       setEditingIndex(null);
       setDraft(null);
+      onTimelineUpdate?.(next);
       toast({ title: "Timeline updated" });
     }
   }
@@ -345,6 +360,7 @@ function TimelineEditor({ projectId }: { projectId: string }) {
       setTimeline(next);
       setEditingIndex(next.length - 1);
       setDraft({ ...next[next.length - 1] });
+      onTimelineUpdate?.(next);
     }
   }
 
@@ -355,6 +371,7 @@ function TimelineEditor({ projectId }: { projectId: string }) {
       setTimeline(next);
       setEditingIndex(null);
       setDraft(null);
+      onTimelineUpdate?.(next);
       toast({ title: "Phase deleted" });
     }
   }
