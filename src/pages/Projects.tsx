@@ -3,6 +3,7 @@ import { ProjectCard } from "@/components/ProjectCard";
 import { Button } from "@/components/ui/button";
 import { Plus, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
@@ -19,6 +20,8 @@ const Projects = () => {
   const [clientName, setClientName] = useState("");
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState("");
+  const [status, setStatus] = useState<"active" | "review" | "completed">("active");
+  const [stage, setStage] = useState("discovery");
   const { toast } = useToast();
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -60,8 +63,8 @@ const Projects = () => {
           description,
           due_date: dueDate || null,
           client_id: user?.id,
-          status: 'active',
-          stage: 'discovery'
+          status,
+          stage
         });
       
       if (error) throw error;
@@ -77,6 +80,8 @@ const Projects = () => {
       setClientName("");
       setDescription("");
       setDueDate("");
+      setStatus("active");
+      setStage("discovery");
     },
     onError: (error) => {
       toast({
@@ -166,6 +171,28 @@ const Projects = () => {
                         type="date"
                         value={dueDate}
                         onChange={(e) => setDueDate(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="status">Status</Label>
+                      <Select value={status} onValueChange={(value: "active" | "review" | "completed") => setStatus(value)}>
+                        <SelectTrigger id="status">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="active">Active</SelectItem>
+                          <SelectItem value="review">In Review</SelectItem>
+                          <SelectItem value="completed">Completed</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="stage">Stage</Label>
+                      <Input
+                        id="stage"
+                        value={stage}
+                        onChange={(e) => setStage(e.target.value)}
+                        placeholder="e.g., discovery, design, development"
                       />
                     </div>
                     <Button type="submit" className="w-full" disabled={createProjectMutation.isPending}>
