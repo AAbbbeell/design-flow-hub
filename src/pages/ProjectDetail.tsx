@@ -70,6 +70,49 @@ const ProjectDetail = () => {
   const params = useParams();
   const projectId = params.id ?? "1";
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/share/${projectId}` : "";
+  const [project, setProject] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadProject() {
+      const { data, error } = await supabase
+        .from('projects')
+        .select('*')
+        .eq('id', projectId)
+        .single();
+
+      if (error) {
+        console.error('Error loading project:', error);
+      } else {
+        setProject(data);
+      }
+      setLoading(false);
+    }
+    loadProject();
+  }, [projectId]);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen">
+        <Sidebar />
+        <main className="flex-1 ml-64 p-8">
+          <div className="text-muted-foreground">Loading project...</div>
+        </main>
+      </div>
+    );
+  }
+
+  if (!project) {
+    return (
+      <div className="flex min-h-screen">
+        <Sidebar />
+        <main className="flex-1 ml-64 p-8">
+          <div className="text-muted-foreground">Project not found</div>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen">
       <Sidebar />
@@ -88,22 +131,18 @@ const ProjectDetail = () => {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <div className="flex items-center gap-3 mb-2">
-                  <h1 className="text-3xl font-bold">Brand Identity Redesign</h1>
-                  <Badge className="bg-primary/10 text-primary">Active</Badge>
+                  <h1 className="text-3xl font-bold">{project.title}</h1>
+                  <Badge className="bg-primary/10 text-primary">{project.status}</Badge>
                 </div>
-                <p className="text-muted-foreground mb-4">TechStart Inc.</p>
+                <p className="text-muted-foreground mb-4">{project.client_name || 'No client'}</p>
                 <div className="flex items-center gap-6 text-sm">
                   <div>
                     <span className="text-muted-foreground">Stage: </span>
-                    <span className="font-medium">Concept Development</span>
+                    <span className="font-medium">{project.stage}</span>
                   </div>
                   <div>
                     <span className="text-muted-foreground">Due: </span>
-                    <span className="font-medium">Dec 15, 2025</span>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground">Progress: </span>
-                    <span className="font-medium">65%</span>
+                    <span className="font-medium">{project.due_date ? new Date(project.due_date).toLocaleDateString() : 'No due date'}</span>
                   </div>
                 </div>
               </div>
