@@ -8,9 +8,9 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { ArrowLeft, Download, Upload, ExternalLink, Link2 } from "lucide-react";
+import { ArrowLeft, Download, Upload, ExternalLink, Link2, X } from "lucide-react";
 import { Link, useParams, useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
@@ -57,6 +57,8 @@ const ProjectDetail = () => {
   const [deliverables, setDeliverables] = useState<string[]>([]);
   const [newDeliverable, setNewDeliverable] = useState("");
   const [isEditingDeliverables, setIsEditingDeliverables] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -145,6 +147,130 @@ const ProjectDetail = () => {
       });
     },
   });
+
+  // Fetch files from database
+  const { data: filesData = [], refetch: refetchFiles } = useQuery({
+    queryKey: ['files', projectId],
+    queryFn: async () => {
+      const { data: files, error } = await supabase
+        .from('files')
+        .select('*')
+        .eq('project_id', projectId)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error loading files:', error);
+        return [];
+      }
+
+      return files || [];
+    },
+  });
+
+  // Handle file upload
+  async function handleFileUpload(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setUploading(true);
+    try {
+      // Upload file to Supabase Storage
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${projectId}/${Date.now()}.${fileExt}`;
+      
+      const { data: uploadData, error: uploadError } = await supabase.storage
+        .from('project-files')
+        .upload(fileName, file);
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: { publicUrl } } = supabase.storage
+        .from('project-files')
+        .getPublicUrl(fileName);
+
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser();
+
+      // Save file metadata to database
+      const { error: dbError } = await supabase
+        .from('files')
+        .insert({
+          project_id: projectId,
+          name: file.name,
+          file_url: publicUrl,
+          file_type: file.type,
+          size_bytes: file.size,
+          uploaded_by: user?.id || null,
+        });
+
+      if (dbError) throw dbError;
+
+      toast({
+        title: "File uploaded",
+        description: `${file.name} has been uploaded successfully.`,
+      });
+
+      refetchFiles();
+    } catch (error: any) {
+      console.error('Upload error:', error);
+      toast({
+        title: "Upload failed",
+        description: error.message || "Failed to upload file",
+        variant: "destructive",
+      });
+    } finally {
+      setUploading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  }
+
+  // Handle file delete
+  async function handleFileDelete(fileId: string, fileUrl: string) {
+    try {
+      // Extract file path from URL
+      const urlParts = fileUrl.split('/project-files/');
+      const filePath = urlParts[1];
+
+      // Delete from storage
+      if (filePath) {
+        await supabase.storage
+          .from('project-files')
+          .remove([filePath]);
+      }
+
+      // Delete from database
+      const { error } = await supabase
+        .from('files')
+        .delete()
+        .eq('id', fileId);
+
+      if (error) throw error;
+
+      toast({
+        title: "File deleted",
+        description: "File has been removed successfully.",
+      });
+
+      refetchFiles();
+    } catch (error: any) {
+      console.error('Delete error:', error);
+      toast({
+        title: "Delete failed",
+        description: error.message || "Failed to delete file",
+        variant: "destructive",
+      });
+    }
+  }
+
+  // Format file size
+  function formatFileSize(bytes: number): string {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  }
 
   if (loading) {
     return (
@@ -466,28 +592,60 @@ const ProjectDetail = () => {
               <Card className="p-6">
                 <div className="flex items-center justify-between mb-6">
                   <h3 className="font-semibold text-lg">Project Files</h3>
-                  <Button size="sm" variant="outline">
-                    <Upload className="h-4 w-4 mr-2" />
-                    Upload File
-                  </Button>
+                  <div>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      className="hidden"
+                      onChange={handleFileUpload}
+                    />
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={uploading}
+                    >
+                      <Upload className="h-4 w-4 mr-2" />
+                      {uploading ? "Uploading..." : "Upload File"}
+                    </Button>
+                  </div>
                 </div>
                 <div className="space-y-3">
-                  {mockFiles.map((file, i) => (
-                    <div
-                      key={i}
-                      className="flex items-center justify-between p-4 rounded-lg border border-border hover:bg-secondary/50 transition-colors"
-                    >
-                      <div className="flex-1">
-                        <p className="font-medium text-sm">{file.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {file.size} • {file.date}
-                        </p>
+                  {filesData.length > 0 ? (
+                    filesData.map((file: any) => (
+                      <div
+                        key={file.id}
+                        className="flex items-center justify-between p-4 rounded-lg border border-border hover:bg-secondary/50 transition-colors"
+                      >
+                        <div className="flex-1">
+                          <p className="font-medium text-sm">{file.name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {formatFileSize(file.size_bytes || 0)} • {file.created_at ? format(new Date(file.created_at), 'MMM dd, yyyy') : 'Unknown date'}
+                          </p>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button 
+                            size="sm" 
+                            variant="ghost"
+                            onClick={() => window.open(file.file_url, '_blank')}
+                          >
+                            <Download className="h-4 w-4" />
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="ghost"
+                            onClick={() => handleFileDelete(file.id, file.file_url)}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </div>
-                      <Button size="sm" variant="ghost">
-                        <Download className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  ))}
+                    ))
+                  ) : (
+                    <p className="text-sm text-muted-foreground text-center py-8">
+                      No files uploaded yet. Click "Upload File" to add files.
+                    </p>
+                  )}
                 </div>
               </Card>
             </TabsContent>

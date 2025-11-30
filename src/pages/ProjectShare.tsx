@@ -439,10 +439,6 @@ const ProjectShare = () => {
           <Card className="p-6">
             <div className="flex items-center justify-between mb-6">
               <h3 className="font-semibold text-lg">Project Files</h3>
-              <Button size="sm" variant="outline" disabled>
-                <Upload className="h-4 w-4 mr-2" />
-                Upload (Admin Only)
-              </Button>
             </div>
             <div className="space-y-3">
               {mockFiles.map((file, i) => (
