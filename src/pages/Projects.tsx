@@ -19,6 +19,7 @@ const Projects = () => {
   const [clientName, setClientName] = useState("");
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState("");
+  const [sharePassword, setSharePassword] = useState("client123");
   const { toast } = useToast();
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -72,7 +73,8 @@ const Projects = () => {
           due_date: dueDate || null,
           client_id: user?.id,
           status: 'active',
-          stage: 'discovery'
+          stage: 'discovery',
+          share_password: sharePassword
         });
       
       if (error) throw error;
@@ -88,6 +90,7 @@ const Projects = () => {
       setClientName("");
       setDescription("");
       setDueDate("");
+      setSharePassword("client123");
     },
     onError: (error) => {
       toast({
@@ -178,6 +181,19 @@ const Projects = () => {
                         value={dueDate}
                         onChange={(e) => setDueDate(e.target.value)}
                       />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="sharePassword">Share Link Password</Label>
+                      <Input
+                        id="sharePassword"
+                        type="text"
+                        value={sharePassword}
+                        onChange={(e) => setSharePassword(e.target.value)}
+                        placeholder="Enter password for share link"
+                      />
+                      <p className="text-xs text-muted-foreground">
+                        Clients will need this password to access the project via share link
+                      </p>
                     </div>
                     <Button type="submit" className="w-full" disabled={createProjectMutation.isPending}>
                       {createProjectMutation.isPending ? "Creating..." : "Create Project"}

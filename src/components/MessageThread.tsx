@@ -3,7 +3,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Send } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -24,7 +24,42 @@ interface MessageThreadProps {
 export const MessageThread = ({ messages: initialMessages, projectId, onMessageSent }: MessageThreadProps) => {
   const [newMessage, setNewMessage] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [userEmail, setUserEmail] = useState("");
   const { toast } = useToast();
+
+  // Check if user is admin
+  useEffect(() => {
+    async function checkAdminStatus() {
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      if (user) {
+        setUserEmail(user.email || "");
+        
+        // Get user profile to check role
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', user.id)
+          .single();
+        
+        // Check if user is admin by role or by specific email domains
+        const adminEmails = ['admin@designhub.co', 'emekuabel@gmail.com']; // Add your admin emails
+        const isAdminByEmail = user.email ? adminEmails.includes(user.email) : false;
+        const isAdminByRole = profile?.role === 'admin';
+        
+        setIsAdmin(isAdminByEmail || isAdminByRole);
+        
+        console.log('User admin status:', { 
+          email: user.email, 
+          role: profile?.role, 
+          isAdmin: isAdminByEmail || isAdminByRole 
+        });
+      }
+    }
+    
+    checkAdminStatus();
+  }, []);
 
   const handleSend = async () => {
     if (!newMessage.trim()) return;
@@ -33,13 +68,17 @@ export const MessageThread = ({ messages: initialMessages, projectId, onMessageS
     try {
       const { data: { user } } = await supabase.auth.getUser();
       
+      if (!user) {
+        throw new Error("You must be logged in to send messages");
+      }
+
       const { error } = await supabase
         .from('messages')
         .insert({
           project_id: projectId,
           content: newMessage.trim(),
-          sender_id: user?.id || 'anonymous',
-          sender_type: 'client',
+          sender_id: user.id,
+          sender_type: isAdmin ? 'admin' : 'client',
         });
       
       if (error) throw error;
@@ -47,16 +86,16 @@ export const MessageThread = ({ messages: initialMessages, projectId, onMessageS
       setNewMessage("");
       toast({
         title: "Message sent",
-        description: "Your message has been sent successfully.",
+        description: `Your message has been sent as ${isAdmin ? 'Admin' : 'Client'}.`,
       });
       
       // Call refetch to get fresh data from Supabase
       onMessageSent?.();
-    } catch (err) {
+    } catch (err: any) {
       console.error("Error sending message:", err);
       toast({
         title: "Error",
-        description: "Failed to send message. Please try again.",
+        description: err.message || "Failed to send message. Please try again.",
         variant: "destructive",
       });
     } finally {
@@ -106,13 +145,34 @@ export const MessageThread = ({ messages: initialMessages, projectId, onMessageS
       {/* Input */}
       <Card className="p-4">
         <div className="space-y-3">
+          {/* Status indicator */}
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span>
+              Sending as: <strong className={isAdmin ? "text-primary" : "text-foreground"}>
+                {isAdmin ? "Admin" : "Client"}
+              </strong>
+            </span>
+            {userEmail && (
+              <span>{userEmail}</span>
+            )}
+          </div>
+          
           <Textarea
             placeholder="Type your message..."
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                handleSend();
+              }
+            }}
             className="min-h-[100px] resize-none"
           />
-          <div className="flex justify-end">
+          <div className="flex justify-between items-center">
+            <span className="text-xs text-muted-foreground">
+              Press Enter to send, Shift+Enter for new line
+            </span>
             <Button
               onClick={handleSend}
               disabled={isSending || !newMessage.trim()}

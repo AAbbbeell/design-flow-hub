@@ -5,37 +5,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ArrowLeft, Download, Upload, ExternalLink, Link2 } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
-import { formatDistanceToNow } from "date-fns";
-
-const mockMessages = [
-  {
-    id: "1",
-    sender: "Design Admin",
-    senderType: "admin" as const,
-    content: "Hi! I've uploaded the initial concepts for your review. Please let me know your thoughts on the color palette and overall direction.",
-    timestamp: "2 hours ago",
-  },
-  {
-    id: "2",
-    sender: "John Smith",
-    senderType: "client" as const,
-    content: "Thanks! I really like concept B. Could we explore a warmer color scheme though? Also, the typography looks great.",
-    timestamp: "1 hour ago",
-  },
-  {
-    id: "3",
-    sender: "Design Admin",
-    senderType: "admin" as const,
-    content: "Absolutely! I'll prepare some variations with warmer tones and have them ready for you tomorrow.",
-    timestamp: "45 minutes ago",
-  },
-];
+import { formatDistanceToNow, format } from "date-fns";
 
 const mockFeedback = [
   {
@@ -74,7 +51,9 @@ const ProjectDetail = () => {
   const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/share/${projectId}` : "";
   const [project, setProject] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [currentStage, setCurrentStage] = useState<string>("");
+  const [currentStage, setCurrentStage] = useState('No active stage');
+  const navigate = useNavigate();
+  const { toast } = useToast();
 
   useEffect(() => {
     async function loadProject() {
@@ -82,10 +61,22 @@ const ProjectDetail = () => {
         .from('projects')
         .select('*')
         .eq('id', projectId)
-        .single();
+        .maybeSingle();
 
       if (error) {
         console.error('Error loading project:', error);
+        toast({
+          title: "Error",
+          description: `Failed to load project: ${error.message}`,
+          variant: "destructive",
+        });
+      } else if (!data) {
+        console.error('Project not found');
+        toast({
+          title: "Not Found",
+          description: "This project doesn't exist or you don't have access to it.",
+          variant: "destructive",
+        });
       } else {
         setProject(data);
         // Find the active stage from timeline
@@ -101,13 +92,14 @@ const ProjectDetail = () => {
     loadProject();
   }, [projectId]);
 
-  // Fetch messages from Supabase
+  // Fetch messages with enriched data
   const { data: messagesData = [], refetch: refetchMessages } = useQuery({
     queryKey: ['messages', projectId],
     queryFn: async () => {
-      const { data, error } = await supabase
+      // Get messages for this project
+      const { data: messages, error } = await supabase
         .from('messages')
-        .select('*, profiles(full_name, email)')
+        .select('*')
         .eq('project_id', projectId)
         .order('created_at', { ascending: true });
 
@@ -116,13 +108,34 @@ const ProjectDetail = () => {
         return [];
       }
 
-      return (data || []).map((msg: any) => ({
-        id: msg.id,
-        sender: msg.profiles?.full_name || msg.profiles?.email || 'Unknown User',
-        senderType: msg.sender_type === 'admin' ? ('admin' as const) : ('client' as const),
-        content: msg.content,
-        timestamp: msg.created_at ? formatDistanceToNow(new Date(msg.created_at), { addSuffix: true }) : 'unknown time',
-      }));
+      if (!messages || messages.length === 0) return [];
+
+      // Get unique sender IDs
+      const senderIds = [...new Set(messages.map(m => m.sender_id).filter(Boolean))];
+
+      // Fetch profiles
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, full_name, email')
+        .in('id', senderIds);
+
+      // Create lookup map
+      const profileMap = new Map(profiles?.map(p => [p.id, p]) || []);
+
+      // Enrich messages with profile data
+      return messages.map((msg: any) => {
+        const profile = profileMap.get(msg.sender_id);
+        return {
+          id: msg.id,
+          sender: profile?.full_name || profile?.email || msg.sender_id || 'Unknown User',
+          senderType: msg.sender_type === 'admin' ? ('admin' as const) : ('client' as const),
+          content: msg.content,
+          timestamp: msg.created_at ? formatDistanceToNow(new Date(msg.created_at), { addSuffix: true }) : 'unknown time',
+          created_at: msg.created_at,
+          sender_id: msg.sender_id,
+          profile: profile
+        };
+      });
     },
   });
 
@@ -142,7 +155,14 @@ const ProjectDetail = () => {
       <div className="flex min-h-screen">
         <Sidebar />
         <main className="flex-1 ml-64 p-8">
-          <div className="text-muted-foreground">Project not found</div>
+          <div className="space-y-4">
+            <h1 className="text-2xl font-bold">Project Not Found</h1>
+            <p className="text-muted-foreground">This project doesn't exist or you don't have access to it.</p>
+            <Button onClick={() => navigate('/projects')} variant="outline">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to Projects
+            </Button>
+          </div>
         </main>
       </div>
     );
@@ -200,7 +220,14 @@ const ProjectDetail = () => {
           <Tabs defaultValue="overview" className="space-y-6">
             <TabsList className="bg-muted">
               <TabsTrigger value="overview">Overview</TabsTrigger>
-              <TabsTrigger value="messages">Messages</TabsTrigger>
+              <TabsTrigger value="messages">
+                Messages
+                {messagesData.length > 0 && (
+                  <Badge variant="secondary" className="ml-2 bg-primary/10 text-primary">
+                    {messagesData.length}
+                  </Badge>
+                )}
+              </TabsTrigger>
               <TabsTrigger value="feedback">Feedback</TabsTrigger>
               <TabsTrigger value="files">Files</TabsTrigger>
             </TabsList>
@@ -213,9 +240,7 @@ const ProjectDetail = () => {
                   <div>
                     <h4 className="font-medium mb-2">Objective</h4>
                     <p className="text-muted-foreground leading-relaxed">
-                      Complete brand identity redesign including logo, color palette, typography system,
-                      and brand guidelines. The new identity should reflect modern tech aesthetics while
-                      maintaining approachability.
+                      {project.description || 'Complete brand identity redesign including logo, color palette, typography system, and brand guidelines. The new identity should reflect modern tech aesthetics while maintaining approachability.'}
                     </p>
                   </div>
                   <div>
@@ -244,9 +269,82 @@ const ProjectDetail = () => {
               </Card>
             </TabsContent>
 
-            {/* Messages */}
-            <TabsContent value="messages">
-              <MessageThread messages={messagesData} projectId={projectId} onMessageSent={() => refetchMessages()} />
+            {/* Messages - Enhanced with beautiful list */}
+            <TabsContent value="messages" className="space-y-6">
+              {/* Message Input */}
+              <MessageThread 
+                messages={messagesData} 
+                projectId={projectId} 
+                onMessageSent={() => refetchMessages()} 
+              />
+
+              {/* Messages List */}
+              <div className="space-y-4">
+                <h3 className="font-semibold text-lg">Message History</h3>
+                {messagesData.length > 0 ? (
+                  <div className="space-y-3">
+                    {messagesData.map((message: any) => (
+                      <Card
+                        key={message.id}
+                        className={`p-4 ${
+                          message.senderType === "admin"
+                            ? "bg-primary/5 border-primary/20"
+                            : "bg-card"
+                        }`}
+                      >
+                        <div className="flex gap-3">
+                          <Avatar className="h-10 w-10 shrink-0">
+                            <AvatarFallback
+                              className={
+                                message.senderType === "admin"
+                                  ? "bg-gradient-hero text-white"
+                                  : "bg-secondary"
+                              }
+                            >
+                              {message.sender.charAt(0).toUpperCase()}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="flex-1 space-y-1 min-w-0">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <span className="font-medium text-sm">{message.sender}</span>
+                                {message.senderType === "admin" && (
+                                  <Badge variant="secondary" className="bg-primary/10 text-primary text-xs">
+                                    Admin
+                                  </Badge>
+                                )}
+                                {message.senderType === "client" && (
+                                  <Badge variant="secondary" className="text-xs">
+                                    Client
+                                  </Badge>
+                                )}
+                              </div>
+                              <div className="text-xs text-muted-foreground whitespace-nowrap">
+                                {message.created_at ? (
+                                  <div className="text-right">
+                                    {format(new Date(message.created_at), 'MMM dd, yyyy')}
+                                    <br />
+                                    <span className="text-[10px]">
+                                      {format(new Date(message.created_at), 'h:mm a')}
+                                    </span>
+                                  </div>
+                                ) : (
+                                  message.timestamp
+                                )}
+                              </div>
+                            </div>
+                            <p className="text-sm leading-relaxed">{message.content}</p>
+                          </div>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                ) : (
+                  <Card className="p-8 text-center">
+                    <p className="text-muted-foreground">No messages yet. Start the conversation below!</p>
+                  </Card>
+                )}
+              </div>
             </TabsContent>
 
             {/* Feedback */}
@@ -318,7 +416,7 @@ function TimelineEditor({ projectId, onTimelineUpdate }: { projectId: string; on
         .from('projects')
         .select('timeline')
         .eq('id', projectId)
-        .single();
+        .maybeSingle();
 
       if (error) {
         console.error('Error loading timeline:', error);
