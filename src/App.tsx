@@ -9,6 +9,7 @@ import Projects from "./pages/Projects";
 import ProjectShare from "./pages/ProjectShare";
 import ProjectDetail from "./pages/ProjectDetail";
 import Login from "./pages/Login";
+import Signup from "./pages/Signup";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -23,6 +24,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
             <Route path="/projects" element={<Projects />} />
             <Route path="/share/:id" element={<ProjectShare />} />
             <Route path="/project/:id" element={<ProjectDetail />} />
