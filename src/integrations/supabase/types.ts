@@ -16,29 +16,47 @@ export type Database = {
     Tables: {
       feedback: {
         Row: {
-          client_id: string
+          admin_response: string | null
+          category: string | null
+          client_id: string | null
           content: string
           created_at: string | null
           id: string
+          priority: string | null
           project_id: string
+          responded_at: string | null
+          responded_by: string | null
+          stage: string | null
           status: string
           updated_at: string | null
         }
         Insert: {
-          client_id: string
+          admin_response?: string | null
+          category?: string | null
+          client_id?: string | null
           content: string
           created_at?: string | null
           id?: string
+          priority?: string | null
           project_id: string
+          responded_at?: string | null
+          responded_by?: string | null
+          stage?: string | null
           status?: string
           updated_at?: string | null
         }
         Update: {
-          client_id?: string
+          admin_response?: string | null
+          category?: string | null
+          client_id?: string | null
           content?: string
           created_at?: string | null
           id?: string
+          priority?: string | null
           project_id?: string
+          responded_at?: string | null
+          responded_by?: string | null
+          stage?: string | null
           status?: string
           updated_at?: string | null
         }
@@ -98,7 +116,10 @@ export type Database = {
           content: string
           created_at: string | null
           id: string
+          is_read: boolean | null
           project_id: string
+          read_at: string | null
+          read_by: string | null
           sender_id: string
           sender_type: string
         }
@@ -106,7 +127,10 @@ export type Database = {
           content: string
           created_at?: string | null
           id?: string
+          is_read?: boolean | null
           project_id: string
+          read_at?: string | null
+          read_by?: string | null
           sender_id: string
           sender_type: string
         }
@@ -114,7 +138,10 @@ export type Database = {
           content?: string
           created_at?: string | null
           id?: string
+          is_read?: boolean | null
           project_id?: string
+          read_at?: string | null
+          read_by?: string | null
           sender_id?: string
           sender_type?: string
         }

@@ -160,18 +160,6 @@ export const MessageThread = ({ messages: initialMessages, projectId, onMessageS
       {/* Input */}
       <Card className="p-4">
         <div className="space-y-3">
-          {/* Status indicator */}
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>
-              Sending as: <strong className={isAdmin ? "text-primary" : "text-foreground"}>
-                {isAdmin ? "Admin" : "Client"}
-              </strong>
-            </span>
-            {userEmail && (
-              <span>{userEmail}</span>
-            )}
-          </div>
-          
           <Textarea
             placeholder="Type your message..."
             value={newMessage}

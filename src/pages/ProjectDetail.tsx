@@ -101,6 +101,28 @@ const ProjectDetail = () => {
     loadProject();
   }, [projectId]);
 
+  // Mark messages as read when viewing the Messages tab
+  useEffect(() => {
+    async function markMessagesAsRead() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      // Mark all unread messages in this project as read
+      await supabase
+        .from('messages')
+        .update({ 
+          is_read: true, 
+          read_at: new Date().toISOString(),
+          read_by: user.id 
+        })
+        .eq('project_id', projectId)
+        .eq('is_read', false);
+    }
+
+    // Only mark as read when messages are actually being viewed
+    // We'll trigger this manually when the Messages tab is clicked
+  }, [projectId]);
+
   // Fetch messages with enriched data
   const { data: messagesData = [], refetch: refetchMessages } = useQuery({
     queryKey: ['messages', projectId],
@@ -134,19 +156,46 @@ const ProjectDetail = () => {
       // Enrich messages with profile data
       return messages.map((msg: any) => {
         const profile = profileMap.get(msg.sender_id);
+        // For client messages without a sender_id, use the project's client_name
+        const senderName = profile?.full_name || profile?.email || 
+                          (msg.sender_type === 'client' && project?.client_name) || 
+                          'Unknown User';
         return {
           id: msg.id,
-          sender: profile?.full_name || profile?.email || msg.sender_id || 'Unknown User',
+          sender: senderName,
           senderType: msg.sender_type === 'admin' ? ('admin' as const) : ('client' as const),
           content: msg.content,
           timestamp: msg.created_at ? formatDistanceToNow(new Date(msg.created_at), { addSuffix: true }) : 'unknown time',
           created_at: msg.created_at,
           sender_id: msg.sender_id,
+          is_read: msg.is_read,
           profile: profile
         };
       });
     },
   });
+
+  // Count unread messages
+  const unreadCount = messagesData.filter((msg: any) => !msg.is_read).length;
+
+  // Mark messages as read when Messages tab is clicked
+  async function handleMessagesTabClick() {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    await supabase
+      .from('messages')
+      .update({ 
+        is_read: true, 
+        read_at: new Date().toISOString(),
+        read_by: user.id 
+      })
+      .eq('project_id', projectId)
+      .eq('is_read', false);
+
+    // Refetch to update the badge
+    refetchMessages();
+  }
 
   // Fetch files from database
   const { data: filesData = [], refetch: refetchFiles } = useQuery({
@@ -166,6 +215,103 @@ const ProjectDetail = () => {
       return files || [];
     },
   });
+
+  // Fetch feedback from database
+  const { data: feedbackData = [], refetch: refetchFeedback } = useQuery({
+    queryKey: ['feedback', projectId],
+    queryFn: async () => {
+      const { data: feedback, error } = await supabase
+        .from('feedback')
+        .select('*')
+        .eq('project_id', projectId)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error loading feedback:', error);
+        return [];
+      }
+
+      // Enrich with client names
+      if (feedback && feedback.length > 0) {
+        const clientIds = [...new Set(feedback.map(f => f.client_id).filter(Boolean))];
+        
+        if (clientIds.length > 0) {
+          const { data: profiles } = await supabase
+            .from('profiles')
+            .select('id, full_name, email')
+            .in('id', clientIds);
+
+          const profileMap = new Map(profiles?.map(p => [p.id, p]) || []);
+
+          return feedback.map(f => ({
+            ...f,
+            client_name: f.client_id 
+              ? (profileMap.get(f.client_id)?.full_name || profileMap.get(f.client_id)?.email || 'User')
+              : 'Anonymous Client',
+          }));
+        }
+
+        // If no valid client IDs, mark all as anonymous
+        return feedback.map(f => ({
+          ...f,
+          client_name: 'Anonymous Client',
+        }));
+      }
+
+      return feedback || [];
+    },
+  });
+
+  // Handle feedback status update
+  async function handleFeedbackStatusUpdate(feedbackId: string, newStatus: string) {
+    const { error } = await supabase
+      .from('feedback')
+      .update({ status: newStatus, updated_at: new Date().toISOString() })
+      .eq('id', feedbackId);
+
+    if (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update feedback status",
+        variant: "destructive",
+      });
+    } else {
+      toast({
+        title: "Status updated",
+        description: `Feedback marked as ${newStatus}`,
+      });
+      refetchFeedback();
+    }
+  }
+
+  // Handle admin response
+  async function handleFeedbackResponse(feedbackId: string, response: string) {
+    const { data: { user } } = await supabase.auth.getUser();
+
+    const { error } = await supabase
+      .from('feedback')
+      .update({
+        admin_response: response,
+        responded_at: new Date().toISOString(),
+        responded_by: user?.id || null,
+        status: 'reviewed',
+      })
+      .eq('id', feedbackId);
+
+    if (error) {
+      toast({
+        title: "Error",
+        description: "Failed to submit response",
+        variant: "destructive",
+      });
+    } else {
+      toast({
+        title: "Response submitted",
+        description: "Your response has been sent to the client",
+      });
+      refetchFeedback();
+    }
+  }
 
   // Handle file upload
   async function handleFileUpload(event: React.ChangeEvent<HTMLInputElement>) {
@@ -353,15 +499,22 @@ const ProjectDetail = () => {
           <Tabs defaultValue="overview" className="space-y-6">
             <TabsList className="bg-muted">
               <TabsTrigger value="overview">Overview</TabsTrigger>
-              <TabsTrigger value="messages">
+              <TabsTrigger value="messages" onClick={handleMessagesTabClick}>
                 Messages
-                {messagesData.length > 0 && (
+                {unreadCount > 0 && (
                   <Badge variant="secondary" className="ml-2 bg-primary/10 text-primary">
-                    {messagesData.length}
+                    {unreadCount}
                   </Badge>
                 )}
               </TabsTrigger>
-              <TabsTrigger value="feedback">Feedback</TabsTrigger>
+              <TabsTrigger value="feedback">
+                Feedback
+                {feedbackData.filter((f: any) => f.status === 'pending').length > 0 && (
+                  <Badge variant="secondary" className="ml-2 bg-yellow-500/20 text-yellow-700">
+                    {feedbackData.filter((f: any) => f.status === 'pending').length}
+                  </Badge>
+                )}
+              </TabsTrigger>
               <TabsTrigger value="files">Files</TabsTrigger>
             </TabsList>
 
@@ -576,15 +729,34 @@ const ProjectDetail = () => {
 
             {/* Feedback */}
             <TabsContent value="feedback" className="space-y-4">
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center justify-between mb-4">
                 <h3 className="font-semibold text-lg">Client Feedback</h3>
-                <Button size="sm" className="bg-gradient-hero hover:opacity-90">
-                  Request Feedback
-                </Button>
+                <div className="flex gap-2">
+                  <Badge variant="secondary">
+                    {feedbackData.filter((f: any) => f.status === 'pending').length} Pending
+                  </Badge>
+                  <Badge variant="secondary">
+                    {feedbackData.length} Total
+                  </Badge>
+                </div>
               </div>
-              {mockFeedback.map((item) => (
-                <FeedbackCard key={item.id} feedback={item} />
-              ))}
+              {feedbackData.length > 0 ? (
+                feedbackData.map((item: any) => (
+                  <FeedbackCard 
+                    key={item.id} 
+                    feedback={item}
+                    isAdmin={true}
+                    onStatusUpdate={handleFeedbackStatusUpdate}
+                    onResponseSubmit={handleFeedbackResponse}
+                  />
+                ))
+              ) : (
+                <Card className="p-8 text-center">
+                  <p className="text-sm text-muted-foreground">
+                    No feedback yet. Clients can submit feedback through the share link.
+                  </p>
+                </Card>
+              )}
             </TabsContent>
 
             {/* Files */}
