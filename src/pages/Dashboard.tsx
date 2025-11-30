@@ -1,7 +1,6 @@
 import { Sidebar } from "@/components/Sidebar";
 import { ProjectCard } from "@/components/ProjectCard";
-import { Button } from "@/components/ui/button";
-import { Plus, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -61,10 +60,6 @@ const Dashboard = () => {
                   Manage your design projects and client communications
                 </p>
               </div>
-              <Button className="bg-gradient-hero hover:opacity-90">
-                <Plus className="h-4 w-4 mr-2" />
-                New Project
-              </Button>
             </div>
           </div>
         </header>

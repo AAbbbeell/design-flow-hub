@@ -6,6 +6,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Download, Upload } from "lucide-react";
 import { useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { formatDistanceToNow } from "date-fns";
 
 const mockMessages = [
   {
@@ -41,6 +44,31 @@ const mockFiles = [
 const ProjectShare = () => {
   const params = useParams();
   const projectId = params.id ?? "1";
+
+  // Fetch messages from Supabase
+  const { data: messagesData = [], refetch: refetchMessages } = useQuery({
+    queryKey: ['messages', projectId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('messages')
+        .select('*, profiles(full_name, email)')
+        .eq('project_id', projectId)
+        .order('created_at', { ascending: true });
+
+      if (error) {
+        console.error('Error loading messages:', error);
+        return [];
+      }
+
+      return (data || []).map((msg: any) => ({
+        id: msg.id,
+        sender: msg.profiles?.full_name || msg.profiles?.email || 'Unknown User',
+        senderType: msg.sender_type === 'admin' ? ('admin' as const) : ('client' as const),
+        content: msg.content,
+        timestamp: msg.created_at ? formatDistanceToNow(new Date(msg.created_at), { addSuffix: true }) : 'unknown time',
+      }));
+    },
+  });
 
   return (
     <main className="max-w-4xl mx-auto p-8">
@@ -154,7 +182,7 @@ const ProjectShare = () => {
         </TabsContent>
 
         <TabsContent value="messages">
-          <MessageThread messages={mockMessages} />
+          <MessageThread messages={messagesData} projectId={projectId} onMessageSent={() => refetchMessages()} />
         </TabsContent>
 
         <TabsContent value="feedback" className="space-y-4">

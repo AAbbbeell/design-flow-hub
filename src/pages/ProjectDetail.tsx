@@ -10,6 +10,8 @@ import { Link, useParams } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useQuery } from "@tanstack/react-query";
+import { formatDistanceToNow } from "date-fns";
 
 const mockMessages = [
   {
@@ -98,6 +100,31 @@ const ProjectDetail = () => {
     }
     loadProject();
   }, [projectId]);
+
+  // Fetch messages from Supabase
+  const { data: messagesData = [], refetch: refetchMessages } = useQuery({
+    queryKey: ['messages', projectId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('messages')
+        .select('*, profiles(full_name, email)')
+        .eq('project_id', projectId)
+        .order('created_at', { ascending: true });
+
+      if (error) {
+        console.error('Error loading messages:', error);
+        return [];
+      }
+
+      return (data || []).map((msg: any) => ({
+        id: msg.id,
+        sender: msg.profiles?.full_name || msg.profiles?.email || 'Unknown User',
+        senderType: msg.sender_type === 'admin' ? ('admin' as const) : ('client' as const),
+        content: msg.content,
+        timestamp: msg.created_at ? formatDistanceToNow(new Date(msg.created_at), { addSuffix: true }) : 'unknown time',
+      }));
+    },
+  });
 
   if (loading) {
     return (
@@ -219,7 +246,7 @@ const ProjectDetail = () => {
 
             {/* Messages */}
             <TabsContent value="messages">
-              <MessageThread messages={mockMessages} />
+              <MessageThread messages={messagesData} projectId={projectId} onMessageSent={() => refetchMessages()} />
             </TabsContent>
 
             {/* Feedback */}

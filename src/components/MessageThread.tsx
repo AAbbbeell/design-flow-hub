@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Send } from "lucide-react";
 import { useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 interface Message {
   id: string;
@@ -15,15 +17,50 @@ interface Message {
 
 interface MessageThreadProps {
   messages: Message[];
+  projectId: string;
+  onMessageSent?: () => void;
 }
 
-export const MessageThread = ({ messages }: MessageThreadProps) => {
+export const MessageThread = ({ messages: initialMessages, projectId, onMessageSent }: MessageThreadProps) => {
   const [newMessage, setNewMessage] = useState("");
+  const [isSending, setIsSending] = useState(false);
+  const { toast } = useToast();
 
-  const handleSend = () => {
-    if (newMessage.trim()) {
-      console.log("Sending:", newMessage);
+  const handleSend = async () => {
+    if (!newMessage.trim()) return;
+    
+    setIsSending(true);
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      
+      const { error } = await supabase
+        .from('messages')
+        .insert({
+          project_id: projectId,
+          content: newMessage.trim(),
+          sender_id: user?.id || 'anonymous',
+          sender_type: 'client',
+        });
+      
+      if (error) throw error;
+      
       setNewMessage("");
+      toast({
+        title: "Message sent",
+        description: "Your message has been sent successfully.",
+      });
+      
+      // Call refetch to get fresh data from Supabase
+      onMessageSent?.();
+    } catch (err) {
+      console.error("Error sending message:", err);
+      toast({
+        title: "Error",
+        description: "Failed to send message. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSending(false);
     }
   };
 
@@ -31,7 +68,7 @@ export const MessageThread = ({ messages }: MessageThreadProps) => {
     <div className="space-y-6">
       {/* Messages */}
       <div className="space-y-4">
-        {messages.map((message) => (
+        {initialMessages.map((message) => (
           <Card
             key={message.id}
             className={`p-4 ${
@@ -78,10 +115,11 @@ export const MessageThread = ({ messages }: MessageThreadProps) => {
           <div className="flex justify-end">
             <Button
               onClick={handleSend}
+              disabled={isSending || !newMessage.trim()}
               className="bg-gradient-hero hover:opacity-90"
             >
               <Send className="h-4 w-4 mr-2" />
-              Send Message
+              {isSending ? "Sending..." : "Send Message"}
             </Button>
           </div>
         </div>
