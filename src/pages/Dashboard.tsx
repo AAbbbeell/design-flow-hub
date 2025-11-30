@@ -68,6 +68,14 @@ const Dashboard = () => {
     },
   });
 
+  // Calculate stats from real data
+  const stats = {
+    activeProjects: projects?.filter(p => p.status === 'active').length || 0,
+    pendingReviews: projects?.filter(p => p.status === 'review').length || 0,
+    totalMessages: projects?.reduce((sum, p) => sum + p.messages, 0) || 0,
+    totalFiles: projects?.reduce((sum, p) => sum + p.files, 0) || 0,
+  };
+
   return (
     <div className="flex min-h-screen">
       <Sidebar />
@@ -100,21 +108,30 @@ const Dashboard = () => {
         <div className="p-8 space-y-8">
           {/* Stats */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            {[
-              { label: "Active Projects", value: "6", trend: "+2 this week" },
-              { label: "Pending Reviews", value: "3", trend: "2 urgent" },
-              { label: "Messages", value: "24", trend: "8 unread" },
-              { label: "Deliverables", value: "12", trend: "4 due soon" },
-            ].map((stat, i) => (
-              <div
-                key={i}
-                className="bg-gradient-card p-6 rounded-xl border border-border shadow-soft"
-              >
-                <p className="text-sm text-muted-foreground mb-1">{stat.label}</p>
-                <p className="text-3xl font-bold mb-1">{stat.value}</p>
-                <p className="text-xs text-muted-foreground">{stat.trend}</p>
-              </div>
-            ))}
+            <div className="bg-gradient-card p-6 rounded-xl border border-border shadow-soft">
+              <p className="text-sm text-muted-foreground mb-1">Active Projects</p>
+              <p className="text-3xl font-bold mb-1">{stats.activeProjects}</p>
+              <p className="text-xs text-muted-foreground">
+                {stats.activeProjects === 1 ? '1 project' : `${stats.activeProjects} projects`}
+              </p>
+            </div>
+            <div className="bg-gradient-card p-6 rounded-xl border border-border shadow-soft">
+              <p className="text-sm text-muted-foreground mb-1">Pending Reviews</p>
+              <p className="text-3xl font-bold mb-1">{stats.pendingReviews}</p>
+              <p className="text-xs text-muted-foreground">
+                {stats.pendingReviews === 1 ? '1 project' : `${stats.pendingReviews} projects`}
+              </p>
+            </div>
+            <div className="bg-gradient-card p-6 rounded-xl border border-border shadow-soft">
+              <p className="text-sm text-muted-foreground mb-1">Messages</p>
+              <p className="text-3xl font-bold mb-1">{stats.totalMessages}</p>
+              <p className="text-xs text-muted-foreground">Total across all projects</p>
+            </div>
+            <div className="bg-gradient-card p-6 rounded-xl border border-border shadow-soft">
+              <p className="text-sm text-muted-foreground mb-1">Deliverables</p>
+              <p className="text-3xl font-bold mb-1">{stats.totalFiles}</p>
+              <p className="text-xs text-muted-foreground">Files uploaded</p>
+            </div>
           </div>
 
           {/* Search & Filter */}

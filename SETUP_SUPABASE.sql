@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS public.projects (
   due_date DATE,
   access_token TEXT,
   last_accessed_at TIMESTAMPTZ,
-  share_password TEXT DEFAULT 'client123',
+  share_password TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );

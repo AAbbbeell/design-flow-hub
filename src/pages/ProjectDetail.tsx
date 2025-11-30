@@ -3,6 +3,8 @@ import { MessageThread } from "@/components/MessageThread";
 import { FeedbackCard } from "@/components/FeedbackCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -52,6 +54,9 @@ const ProjectDetail = () => {
   const [project, setProject] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [currentStage, setCurrentStage] = useState('No active stage');
+  const [deliverables, setDeliverables] = useState<string[]>([]);
+  const [newDeliverable, setNewDeliverable] = useState("");
+  const [isEditingDeliverables, setIsEditingDeliverables] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -79,6 +84,8 @@ const ProjectDetail = () => {
         });
       } else {
         setProject(data);
+        // Load deliverables from database
+        setDeliverables(data.deliverables || []);
         // Find the active stage from timeline
         if (data?.timeline && Array.isArray(data.timeline)) {
           const activePhase = (data.timeline as any[]).find((phase: any) => phase.status === 'active');
@@ -244,14 +251,174 @@ const ProjectDetail = () => {
                     </p>
                   </div>
                   <div>
-                    <h4 className="font-medium mb-2">Deliverables</h4>
-                    <ul className="list-disc list-inside text-muted-foreground space-y-1">
-                      <li>Primary and secondary logo variations</li>
-                      <li>Complete color palette with accessibility guidelines</li>
-                      <li>Typography system and usage examples</li>
-                      <li>Brand guidelines document (PDF)</li>
-                      <li>Digital asset package (AI, SVG, PNG formats)</li>
-                    </ul>
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="font-medium">Deliverables</h4>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setIsEditingDeliverables(!isEditingDeliverables)}
+                      >
+                        {isEditingDeliverables ? "Done" : "Edit"}
+                      </Button>
+                    </div>
+                    
+                    {isEditingDeliverables ? (
+                      <div className="space-y-3">
+                        {/* List existing deliverables with delete option */}
+                        <ul className="space-y-2">
+                          {deliverables.map((item, index) => (
+                            <li key={index} className="flex items-center gap-2">
+                              <span className="flex-1 text-sm text-muted-foreground">• {item}</span>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={async () => {
+                                  const updated = deliverables.filter((_, i) => i !== index);
+                                  setDeliverables(updated);
+                                  
+                                  const { error } = await supabase
+                                    .from('projects')
+                                    .update({ deliverables: updated })
+                                    .eq('id', projectId);
+                                  
+                                  if (error) {
+                                    toast({
+                                      title: "Error",
+                                      description: "Failed to remove deliverable",
+                                      variant: "destructive",
+                                    });
+                                  } else {
+                                    toast({
+                                      title: "Removed",
+                                      description: "Deliverable removed successfully",
+                                    });
+                                  }
+                                }}
+                              >
+                                Remove
+                              </Button>
+                            </li>
+                          ))}
+                        </ul>
+                        
+                        {/* Add new deliverable */}
+                        <div className="flex gap-2">
+                          <Input
+                            placeholder="Add new deliverable..."
+                            value={newDeliverable}
+                            onChange={(e) => setNewDeliverable(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && newDeliverable.trim()) {
+                                e.preventDefault();
+                                const updated = [...deliverables, newDeliverable.trim()];
+                                setDeliverables(updated);
+                                setNewDeliverable("");
+                                
+                                supabase
+                                  .from('projects')
+                                  .update({ deliverables: updated })
+                                  .eq('id', projectId)
+                                  .then(({ error }) => {
+                                    if (error) {
+                                      toast({
+                                        title: "Error",
+                                        description: "Failed to add deliverable",
+                                        variant: "destructive",
+                                      });
+                                    } else {
+                                      toast({
+                                        title: "Added",
+                                        description: "Deliverable added successfully",
+                                      });
+                                    }
+                                  });
+                              }
+                            }}
+                          />
+                          <Button
+                            size="sm"
+                            onClick={async () => {
+                              if (!newDeliverable.trim()) return;
+                              
+                              const updated = [...deliverables, newDeliverable.trim()];
+                              setDeliverables(updated);
+                              setNewDeliverable("");
+                              
+                              const { error } = await supabase
+                                .from('projects')
+                                .update({ deliverables: updated })
+                                .eq('id', projectId);
+                              
+                              if (error) {
+                                toast({
+                                  title: "Error",
+                                  description: "Failed to add deliverable",
+                                  variant: "destructive",
+                                });
+                              } else {
+                                toast({
+                                  title: "Added",
+                                  description: "Deliverable added successfully",
+                                });
+                              }
+                            }}
+                          >
+                            Add
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <ul className="list-disc list-inside text-muted-foreground space-y-1">
+                        {deliverables.length > 0 ? (
+                          deliverables.map((item, index) => (
+                            <li key={index}>{item}</li>
+                          ))
+                        ) : (
+                          <li className="text-sm text-muted-foreground italic">No deliverables set yet</li>
+                        )}
+                      </ul>
+                    )}
+                  </div>
+                </div>
+              </Card>
+
+              {/* Share Link Password */}
+              <Card className="p-6">
+                <h3 className="font-semibold text-lg mb-4">Share Link Access</h3>
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="sharePassword">Client Password</Label>
+                    <div className="flex gap-2 mt-2">
+                      <Input
+                        id="sharePassword"
+                        type="text"
+                        value={project.share_password || ''}
+                        placeholder="Password is set (cannot be edited here)"
+                        disabled
+                        className="flex-1"
+                      />
+                      <Button
+                        variant="outline"
+                        onClick={() => {
+                          const passwordToCopy = project.share_password || '';
+                          if (passwordToCopy) {
+                            navigator.clipboard?.writeText(passwordToCopy);
+                            toast({
+                              title: "Copied!",
+                              description: "Password copied to clipboard",
+                            });
+                          } else {
+                            toast({
+                              title: "No password set",
+                              description: "Please set a password first",
+                              variant: "destructive",
+                            });
+                          }
+                        }}
+                      >
+                        Copy
+                      </Button>
+                    </div>
                   </div>
                 </div>
               </Card>

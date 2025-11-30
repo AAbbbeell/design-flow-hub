@@ -39,7 +39,7 @@ const ProjectShare = () => {
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [password, setPassword] = useState("");
   const [isChecking, setIsChecking] = useState(false);
-  const [projectPassword, setProjectPassword] = useState<string>("client123"); // Default fallback
+  const [projectPassword, setProjectPassword] = useState<string>(""); // No default
 
   // Project state
   const [project, setProject] = useState<any>(null);
@@ -60,17 +60,50 @@ const ProjectShare = () => {
 
   async function fetchProjectPassword() {
     try {
+      console.log('Fetching password for project ID:', projectId);
       const { data, error } = await supabase
         .from('projects')
         .select('share_password')
         .eq('id', projectId)
         .maybeSingle();
 
+      console.log('Database response:', { data, error });
+
+      if (error) {
+        console.error('Error fetching project password:', error);
+        toast({
+          title: "Database Error",
+          description: `Failed to fetch project password: ${error.message}`,
+          variant: "destructive",
+        });
+        return;
+      }
+
+      if (!data) {
+        console.error('No project found with ID:', projectId);
+        toast({
+          title: "Project Not Found",
+          description: "Could not find this project in the database.",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      // Set the password from database
       if (data?.share_password) {
         setProjectPassword(data.share_password);
+        console.log('Fetched password from database:', data.share_password);
+      } else {
+        console.log('No password set for this project (field is null/empty)');
+        setProjectPassword('');
       }
     } catch (err) {
       console.error('Error fetching project password:', err);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred while fetching the password.",
+        variant: "destructive",
+      });
     }
   }
 
@@ -78,7 +111,16 @@ const ProjectShare = () => {
     e.preventDefault();
     setIsChecking(true);
 
-    if (password === projectPassword) {
+    console.log('Entered password:', password);
+    console.log('Expected password:', projectPassword);
+    console.log('Password match:', password === projectPassword);
+    console.log('Password types:', typeof password, typeof projectPassword);
+
+    // Trim whitespace from both passwords before comparing
+    const trimmedPassword = password.trim();
+    const trimmedProjectPassword = projectPassword.trim();
+
+    if (trimmedPassword === trimmedProjectPassword && trimmedProjectPassword !== '') {
       setIsUnlocked(true);
       toast({
         title: "Access Granted",
@@ -87,7 +129,9 @@ const ProjectShare = () => {
     } else {
       toast({
         title: "Access Denied",
-        description: "Incorrect password. Please try again.",
+        description: projectPassword === '' 
+          ? "No password is set for this project. Contact the administrator."
+          : "Incorrect password. Please try again.",
         variant: "destructive",
       });
     }
@@ -318,11 +362,13 @@ const ProjectShare = () => {
               <div>
                 <h4 className="font-medium mb-2">Deliverables</h4>
                 <ul className="list-disc list-inside text-muted-foreground space-y-1">
-                  <li>Primary and secondary logo variations</li>
-                  <li>Complete color palette with accessibility guidelines</li>
-                  <li>Typography system and usage examples</li>
-                  <li>Brand guidelines document (PDF)</li>
-                  <li>Digital asset package (AI, SVG, PNG formats)</li>
+                  {project.deliverables && project.deliverables.length > 0 ? (
+                    project.deliverables.map((item: string, index: number) => (
+                      <li key={index}>{item}</li>
+                    ))
+                  ) : (
+                    <li className="text-sm italic">No deliverables specified yet</li>
+                  )}
                 </ul>
               </div>
             </div>
@@ -373,7 +419,8 @@ const ProjectShare = () => {
           <MessageThread 
             messages={messagesData} 
             projectId={projectId} 
-            onMessageSent={() => refetchMessages()} 
+            onMessageSent={() => refetchMessages()}
+            forceClientMode={true}
           />
 
           {/* Messages List */}

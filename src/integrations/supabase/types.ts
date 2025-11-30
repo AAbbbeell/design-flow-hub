@@ -164,6 +164,7 @@ export type Database = {
           client_id: string | null
           client_name: string | null
           created_at: string | null
+          deliverables: string[] | null
           description: string | null
           due_date: string | null
           id: string
@@ -179,6 +180,7 @@ export type Database = {
           client_id?: string | null
           client_name?: string | null
           created_at?: string | null
+          deliverables?: string[] | null
           description?: string | null
           due_date?: string | null
           id?: string
@@ -194,6 +196,7 @@ export type Database = {
           client_id?: string | null
           client_name?: string | null
           created_at?: string | null
+          deliverables?: string[] | null
           description?: string | null
           due_date?: string | null
           id?: string

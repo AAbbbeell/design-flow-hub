@@ -19,7 +19,7 @@ const Projects = () => {
   const [clientName, setClientName] = useState("");
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState("");
-  const [sharePassword, setSharePassword] = useState("client123");
+  const [sharePassword, setSharePassword] = useState("");
   const { toast } = useToast();
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -90,7 +90,7 @@ const Projects = () => {
       setClientName("");
       setDescription("");
       setDueDate("");
-      setSharePassword("client123");
+      setSharePassword("");
     },
     onError: (error) => {
       toast({

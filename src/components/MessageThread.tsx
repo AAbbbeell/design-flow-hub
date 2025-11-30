@@ -19,18 +19,26 @@ interface MessageThreadProps {
   messages: Message[];
   projectId: string;
   onMessageSent?: () => void;
+  forceClientMode?: boolean; // When true, always send as client
 }
 
-export const MessageThread = ({ messages: initialMessages, projectId, onMessageSent }: MessageThreadProps) => {
+export const MessageThread = ({ messages: initialMessages, projectId, onMessageSent, forceClientMode = false }: MessageThreadProps) => {
   const [newMessage, setNewMessage] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [userEmail, setUserEmail] = useState("");
   const { toast } = useToast();
 
-  // Check if user is admin
+  // Check if user is admin (but will be overridden if forceClientMode is true)
   useEffect(() => {
     async function checkAdminStatus() {
+      // If forceClientMode is true, always set as client
+      if (forceClientMode) {
+        setIsAdmin(false);
+        setUserEmail("Client User");
+        return;
+      }
+
       const { data: { user } } = await supabase.auth.getUser();
       
       if (user) {
@@ -59,17 +67,24 @@ export const MessageThread = ({ messages: initialMessages, projectId, onMessageS
     }
     
     checkAdminStatus();
-  }, []);
+  }, [forceClientMode]);
 
   const handleSend = async () => {
     if (!newMessage.trim()) return;
     
     setIsSending(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      // For client mode (ProjectShare), we don't need authentication
+      // Messages will be sent anonymously as client
+      let userId = null;
       
-      if (!user) {
-        throw new Error("You must be logged in to send messages");
+      if (!forceClientMode) {
+        const { data: { user } } = await supabase.auth.getUser();
+        
+        if (!user) {
+          throw new Error("You must be logged in to send messages");
+        }
+        userId = user.id;
       }
 
       const { error } = await supabase
@@ -77,8 +92,8 @@ export const MessageThread = ({ messages: initialMessages, projectId, onMessageS
         .insert({
           project_id: projectId,
           content: newMessage.trim(),
-          sender_id: user.id,
-          sender_type: isAdmin ? 'admin' : 'client',
+          sender_id: userId,
+          sender_type: forceClientMode ? 'client' : (isAdmin ? 'admin' : 'client'),
         });
       
       if (error) throw error;
