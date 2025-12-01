@@ -16,47 +16,29 @@ export type Database = {
     Tables: {
       feedback: {
         Row: {
-          admin_response: string | null
-          category: string | null
-          client_id: string | null
+          client_id: string
           content: string
           created_at: string | null
           id: string
-          priority: string | null
           project_id: string
-          responded_at: string | null
-          responded_by: string | null
-          stage: string | null
           status: string
           updated_at: string | null
         }
         Insert: {
-          admin_response?: string | null
-          category?: string | null
-          client_id?: string | null
+          client_id: string
           content: string
           created_at?: string | null
           id?: string
-          priority?: string | null
           project_id: string
-          responded_at?: string | null
-          responded_by?: string | null
-          stage?: string | null
           status?: string
           updated_at?: string | null
         }
         Update: {
-          admin_response?: string | null
-          category?: string | null
-          client_id?: string | null
+          client_id?: string
           content?: string
           created_at?: string | null
           id?: string
-          priority?: string | null
           project_id?: string
-          responded_at?: string | null
-          responded_by?: string | null
-          stage?: string | null
           status?: string
           updated_at?: string | null
         }
@@ -153,7 +135,6 @@ export type Database = {
           email: string
           full_name: string | null
           id: string
-          role: string | null
           updated_at: string | null
         }
         Insert: {
@@ -162,7 +143,6 @@ export type Database = {
           email: string
           full_name?: string | null
           id: string
-          role?: string | null
           updated_at?: string | null
         }
         Update: {
@@ -171,7 +151,6 @@ export type Database = {
           email?: string
           full_name?: string | null
           id?: string
-          role?: string | null
           updated_at?: string | null
         }
         Relationships: []
@@ -182,12 +161,10 @@ export type Database = {
           client_id: string | null
           client_name: string | null
           created_at: string | null
-          deliverables: string[] | null
           description: string | null
           due_date: string | null
           id: string
           last_accessed_at: string | null
-          share_password: string | null
           status: string
           timeline: Json | null
           title: string
@@ -198,12 +175,10 @@ export type Database = {
           client_id?: string | null
           client_name?: string | null
           created_at?: string | null
-          deliverables?: string[] | null
           description?: string | null
           due_date?: string | null
           id?: string
           last_accessed_at?: string | null
-          share_password?: string | null
           status?: string
           timeline?: Json | null
           title: string
@@ -214,12 +189,10 @@ export type Database = {
           client_id?: string | null
           client_name?: string | null
           created_at?: string | null
-          deliverables?: string[] | null
           description?: string | null
           due_date?: string | null
           id?: string
           last_accessed_at?: string | null
-          share_password?: string | null
           status?: string
           timeline?: Json | null
           title?: string
