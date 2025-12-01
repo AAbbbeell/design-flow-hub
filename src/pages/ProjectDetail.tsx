@@ -27,6 +27,14 @@ const ProjectDetail = () => {
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
   const [currentStage, setCurrentStage] = useState('No active stage');
+<<<<<<< HEAD
+=======
+  const [deliverables, setDeliverables] = useState<string[]>([]);
+  const [newDeliverable, setNewDeliverable] = useState("");
+  const [isEditingDeliverables, setIsEditingDeliverables] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+>>>>>>> a145a5fb83ae41e1800e17f43c53131ec1144e6c
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -66,6 +74,7 @@ const ProjectDetail = () => {
     loadProject();
   }, [projectId]);
 
+<<<<<<< HEAD
   const { data: messagesData = [], refetch: refetchMessages } = useProjectMessages(projectId, project);
   const { data: feedbackData = [] } = useProjectFeedback(projectId);
   const { unreadCount, markAsRead } = useUnreadMessages({
@@ -78,6 +87,103 @@ const ProjectDetail = () => {
     const activePhase = timeline.find((phase) => phase.status === 'active');
     setCurrentStage(activePhase?.stage || 'No active stage');
   };
+=======
+  // Mark messages as read when viewing the Messages tab
+  useEffect(() => {
+    async function markMessagesAsRead() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      // Mark all unread messages in this project as read
+      await supabase
+        .from('messages')
+        .update({ 
+          is_read: true, 
+          read_at: new Date().toISOString(),
+          read_by: user.id 
+        })
+        .eq('project_id', projectId)
+        .eq('is_read', false);
+    }
+
+    // Only mark as read when messages are actually being viewed
+    // We'll trigger this manually when the Messages tab is clicked
+  }, [projectId]);
+
+  // Fetch messages with enriched data
+  const { data: messagesData = [], refetch: refetchMessages } = useQuery({
+    queryKey: ['messages', projectId],
+    queryFn: async () => {
+      // Get messages for this project
+      const { data: messages, error } = await supabase
+        .from('messages')
+        .select('*')
+        .eq('project_id', projectId)
+        .order('created_at', { ascending: true });
+
+      if (error) {
+        console.error('Error loading messages:', error);
+        return [];
+      }
+
+      if (!messages || messages.length === 0) return [];
+
+      // Get unique sender IDs
+      const senderIds = [...new Set(messages.map(m => m.sender_id).filter(Boolean))];
+
+      // Fetch profiles
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, full_name, email')
+        .in('id', senderIds);
+
+      // Create lookup map
+      const profileMap = new Map(profiles?.map(p => [p.id, p]) || []);
+
+      // Enrich messages with profile data
+      return messages.map((msg: any) => {
+        const profile = profileMap.get(msg.sender_id);
+        // For client messages without a sender_id, use the project's client_name
+        const senderName = profile?.full_name || profile?.email || 
+                          (msg.sender_type === 'client' && project?.client_name) || 
+                          'Unknown User';
+        return {
+          id: msg.id,
+          sender: senderName,
+          senderType: msg.sender_type === 'admin' ? ('admin' as const) : ('client' as const),
+          content: msg.content,
+          timestamp: msg.created_at ? formatDistanceToNow(new Date(msg.created_at), { addSuffix: true }) : 'unknown time',
+          created_at: msg.created_at,
+          sender_id: msg.sender_id,
+          is_read: msg.is_read,
+          profile: profile
+        };
+      });
+    },
+  });
+
+  // Count unread messages
+  const unreadCount = messagesData.filter((msg: any) => !msg.is_read).length;
+
+  // Mark messages as read when Messages tab is clicked
+  async function handleMessagesTabClick() {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    await supabase
+      .from('messages')
+      .update({ 
+        is_read: true, 
+        read_at: new Date().toISOString(),
+        read_by: user.id 
+      })
+      .eq('project_id', projectId)
+      .eq('is_read', false);
+
+    // Refetch to update the badge
+    refetchMessages();
+  }
+>>>>>>> a145a5fb83ae41e1800e17f43c53131ec1144e6c
 
   if (loading) {
     return (
@@ -160,7 +266,11 @@ const ProjectDetail = () => {
           <Tabs defaultValue="overview" className="space-y-6">
             <TabsList className="bg-muted">
               <TabsTrigger value="overview">Overview</TabsTrigger>
+<<<<<<< HEAD
               <TabsTrigger value="messages" onClick={markAsRead}>
+=======
+              <TabsTrigger value="messages" onClick={handleMessagesTabClick}>
+>>>>>>> a145a5fb83ae41e1800e17f43c53131ec1144e6c
                 Messages
                 {unreadCount > 0 && (
                   <Badge variant="secondary" className="ml-2 bg-primary/10 text-primary">

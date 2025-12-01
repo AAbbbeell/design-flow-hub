@@ -47,6 +47,15 @@ const ProjectShare = () => {
   const [project, setProject] = useState<Project | null>(null);
   const [projectNotFound, setProjectNotFound] = useState(false);
   const [currentStage, setCurrentStage] = useState<string>("");
+<<<<<<< HEAD
+=======
+  
+  // Feedback form state
+  const [feedbackContent, setFeedbackContent] = useState("");
+  const [feedbackCategory, setFeedbackCategory] = useState("general");
+  const [feedbackPriority, setFeedbackPriority] = useState("medium");
+  const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
+>>>>>>> a145a5fb83ae41e1800e17f43c53131ec1144e6c
 
   // Fetch project password on mount
   useEffect(() => {
@@ -194,6 +203,7 @@ const ProjectShare = () => {
     }
   }
 
+<<<<<<< HEAD
   // Use hooks for data fetching
   const { data: messagesData = [], refetch: refetchMessages } = useProjectMessages(projectId, project, isUnlocked);
   const { unreadCount, markAsRead } = useUnreadMessages({
@@ -202,6 +212,171 @@ const ProjectShare = () => {
     storageKey: `lastViewed_share_${projectId}_messages`,
   });
 
+=======
+  // Fetch messages with enriched data
+  const { data: messagesData = [], refetch: refetchMessages } = useQuery({
+    queryKey: ['share-messages', projectId],
+    enabled: isUnlocked,
+    queryFn: async () => {
+      const { data: messages, error } = await supabase
+        .from('messages')
+        .select('*')
+        .eq('project_id', projectId)
+        .order('created_at', { ascending: true });
+
+      if (error) {
+        console.error('Error loading messages:', error);
+        return [];
+      }
+
+      if (!messages || messages.length === 0) return [];
+
+      const senderIds = [...new Set(messages.map(m => m.sender_id).filter(Boolean))];
+
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('id, full_name, email')
+        .in('id', senderIds);
+
+      const profileMap = new Map(profiles?.map(p => [p.id, p]) || []);
+
+      return messages.map((msg: any) => {
+        const profile = profileMap.get(msg.sender_id);
+        // For client messages without a sender_id, use the project's client_name
+        const senderName = profile?.full_name || profile?.email || 
+                          (msg.sender_type === 'client' && project?.client_name) || 
+                          'Unknown User';
+        return {
+          id: msg.id,
+          sender: senderName,
+          senderType: msg.sender_type === 'admin' ? ('admin' as const) : ('client' as const),
+          content: msg.content,
+          timestamp: msg.created_at ? formatDistanceToNow(new Date(msg.created_at), { addSuffix: true }) : 'unknown time',
+          created_at: msg.created_at,
+          sender_id: msg.sender_id,
+          profile: profile,
+          is_read: msg.is_read
+        };
+      });
+    },
+  });
+
+  // Calculate unread message count
+  const unreadCount = messagesData.filter((msg: any) => !msg.is_read).length;
+
+  // Mark messages as read when Messages tab is clicked
+  async function handleMessagesTabClick() {
+    // For client view, we'll mark messages as read without auth (using NULL for read_by)
+    await supabase
+      .from('messages')
+      .update({ 
+        is_read: true, 
+        read_at: new Date().toISOString(),
+        read_by: null // Client doesn't have auth, so NULL
+      })
+      .eq('project_id', projectId)
+      .eq('is_read', false);
+    
+    refetchMessages();
+  }
+
+  // Fetch feedback from database
+  const { data: feedbackData = [], refetch: refetchFeedback } = useQuery({
+    queryKey: ['share-feedback', projectId],
+    enabled: isUnlocked,
+    queryFn: async () => {
+      const { data: feedback, error } = await supabase
+        .from('feedback')
+        .select('*')
+        .eq('project_id', projectId)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error loading feedback:', error);
+        return [];
+      }
+
+      return feedback || [];
+    },
+  });
+
+  // Fetch files from database
+  const { data: filesData = [] } = useQuery({
+    queryKey: ['share-files', projectId],
+    enabled: isUnlocked,
+    queryFn: async () => {
+      const { data: files, error } = await supabase
+        .from('files')
+        .select('*')
+        .eq('project_id', projectId)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Error loading files:', error);
+        return [];
+      }
+
+      return files || [];
+    },
+  });
+
+  // Format file size
+  function formatFileSize(bytes: number): string {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  // Handle feedback submission
+  async function handleSubmitFeedback() {
+    if (!feedbackContent.trim()) {
+      toast({
+        title: "Error",
+        description: "Please enter your feedback",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsSubmittingFeedback(true);
+    try {
+      // For client mode, we'll submit with null client_id (anonymous)
+      const { error } = await supabase
+        .from('feedback')
+        .insert({
+          project_id: projectId,
+          content: feedbackContent.trim(),
+          category: feedbackCategory,
+          priority: feedbackPriority,
+          stage: currentStage,
+          status: 'pending',
+          client_id: null, // Anonymous feedback
+        });
+
+      if (error) throw error;
+
+      toast({
+        title: "Feedback submitted",
+        description: "Your feedback has been sent to the team",
+      });
+
+      setFeedbackContent("");
+      setFeedbackCategory("general");
+      setFeedbackPriority("medium");
+      refetchFeedback();
+    } catch (error: any) {
+      console.error('Error submitting feedback:', error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to submit feedback",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmittingFeedback(false);
+    }
+  }
+
+>>>>>>> a145a5fb83ae41e1800e17f43c53131ec1144e6c
   // Password Entry Screen
   if (!isUnlocked) {
     return (
@@ -304,7 +479,11 @@ const ProjectShare = () => {
       <Tabs defaultValue="overview" className="space-y-6">
         <TabsList className="bg-muted">
           <TabsTrigger value="overview">Overview</TabsTrigger>
+<<<<<<< HEAD
           <TabsTrigger value="messages" onClick={markAsRead}>
+=======
+          <TabsTrigger value="messages" onClick={handleMessagesTabClick}>
+>>>>>>> a145a5fb83ae41e1800e17f43c53131ec1144e6c
             Messages
             {unreadCount > 0 && (
               <Badge variant="secondary" className="ml-2 bg-primary/10 text-primary">
