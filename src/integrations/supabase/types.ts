@@ -116,10 +116,7 @@ export type Database = {
           content: string
           created_at: string | null
           id: string
-          is_read: boolean | null
           project_id: string
-          read_at: string | null
-          read_by: string | null
           sender_id: string
           sender_type: string
         }
@@ -127,10 +124,7 @@ export type Database = {
           content: string
           created_at?: string | null
           id?: string
-          is_read?: boolean | null
           project_id: string
-          read_at?: string | null
-          read_by?: string | null
           sender_id: string
           sender_type: string
         }
@@ -138,10 +132,7 @@ export type Database = {
           content?: string
           created_at?: string | null
           id?: string
-          is_read?: boolean | null
           project_id?: string
-          read_at?: string | null
-          read_by?: string | null
           sender_id?: string
           sender_type?: string
         }

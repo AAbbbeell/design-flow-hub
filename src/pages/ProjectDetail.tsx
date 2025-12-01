@@ -58,6 +58,7 @@ const ProjectDetail = () => {
   const [newDeliverable, setNewDeliverable] = useState("");
   const [isEditingDeliverables, setIsEditingDeliverables] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -101,28 +102,6 @@ const ProjectDetail = () => {
     loadProject();
   }, [projectId]);
 
-  // Mark messages as read when viewing the Messages tab
-  useEffect(() => {
-    async function markMessagesAsRead() {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
-      // Mark all unread messages in this project as read
-      await supabase
-        .from('messages')
-        .update({ 
-          is_read: true, 
-          read_at: new Date().toISOString(),
-          read_by: user.id 
-        })
-        .eq('project_id', projectId)
-        .eq('is_read', false);
-    }
-
-    // Only mark as read when messages are actually being viewed
-    // We'll trigger this manually when the Messages tab is clicked
-  }, [projectId]);
-
   // Fetch messages with enriched data
   const { data: messagesData = [], refetch: refetchMessages } = useQuery({
     queryKey: ['messages', projectId],
@@ -156,10 +135,13 @@ const ProjectDetail = () => {
       // Enrich messages with profile data
       return messages.map((msg: any) => {
         const profile = profileMap.get(msg.sender_id);
-        // For client messages without a sender_id, use the project's client_name
-        const senderName = profile?.full_name || profile?.email || 
-                          (msg.sender_type === 'client' && project?.client_name) || 
-                          'Unknown User';
+        // For client messages without sender_id, use the project's client name
+        let senderName = profile?.full_name || profile?.email || msg.sender_id;
+        if (!senderName && msg.sender_type === 'client') {
+          senderName = project?.client_name || 'Client';
+        } else if (!senderName) {
+          senderName = 'User';
+        }
         return {
           id: msg.id,
           sender: senderName,
@@ -168,34 +150,38 @@ const ProjectDetail = () => {
           timestamp: msg.created_at ? formatDistanceToNow(new Date(msg.created_at), { addSuffix: true }) : 'unknown time',
           created_at: msg.created_at,
           sender_id: msg.sender_id,
-          is_read: msg.is_read,
           profile: profile
         };
       });
     },
   });
 
-  // Count unread messages
-  const unreadCount = messagesData.filter((msg: any) => !msg.is_read).length;
+  // Calculate unread messages
+  useEffect(() => {
+    if (messagesData.length > 0) {
+      const lastViewedKey = `lastViewed_${projectId}_messages`;
+      const lastViewedTime = localStorage.getItem(lastViewedKey);
+      
+      if (lastViewedTime) {
+        const unread = messagesData.filter((msg: any) => {
+          return new Date(msg.created_at) > new Date(lastViewedTime);
+        }).length;
+        setUnreadMessagesCount(unread);
+      } else {
+        // First time viewing, count all messages as unread
+        setUnreadMessagesCount(messagesData.length);
+      }
+    } else {
+      setUnreadMessagesCount(0);
+    }
+  }, [messagesData, projectId]);
 
-  // Mark messages as read when Messages tab is clicked
-  async function handleMessagesTabClick() {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-
-    await supabase
-      .from('messages')
-      .update({ 
-        is_read: true, 
-        read_at: new Date().toISOString(),
-        read_by: user.id 
-      })
-      .eq('project_id', projectId)
-      .eq('is_read', false);
-
-    // Refetch to update the badge
-    refetchMessages();
-  }
+  // Mark messages as read when viewing the Messages tab
+  const handleMarkMessagesRead = () => {
+    const lastViewedKey = `lastViewed_${projectId}_messages`;
+    localStorage.setItem(lastViewedKey, new Date().toISOString());
+    setUnreadMessagesCount(0);
+  };
 
   // Fetch files from database
   const { data: filesData = [], refetch: refetchFiles } = useQuery({
@@ -499,11 +485,11 @@ const ProjectDetail = () => {
           <Tabs defaultValue="overview" className="space-y-6">
             <TabsList className="bg-muted">
               <TabsTrigger value="overview">Overview</TabsTrigger>
-              <TabsTrigger value="messages" onClick={handleMessagesTabClick}>
+              <TabsTrigger value="messages" onClick={handleMarkMessagesRead}>
                 Messages
-                {unreadCount > 0 && (
+                {unreadMessagesCount > 0 && (
                   <Badge variant="secondary" className="ml-2 bg-primary/10 text-primary">
-                    {unreadCount}
+                    {unreadMessagesCount}
                   </Badge>
                 )}
               </TabsTrigger>
