@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { MessageSquare, Paperclip, Calendar } from "lucide-react";
 import { Link } from "react-router-dom";
+import { projectStatusConfig } from "@/utils/statusConfig";
 
 interface ProjectCardProps {
   id: string;
@@ -15,11 +16,6 @@ interface ProjectCardProps {
   thumbnail?: string;
 }
 
-const statusConfig = {
-  active: { label: "Active", className: "bg-primary/10 text-primary hover:bg-primary/20" },
-  review: { label: "In Review", className: "bg-accent/10 text-accent hover:bg-accent/20" },
-  completed: { label: "Completed", className: "bg-muted text-muted-foreground" },
-};
 
 export const ProjectCard = ({
   id,
@@ -32,7 +28,7 @@ export const ProjectCard = ({
   dueDate,
   thumbnail,
 }: ProjectCardProps) => {
-  const statusStyle = statusConfig[status];
+  const statusStyle = projectStatusConfig[status];
 
   return (
     <Link to={`/project/${id}`}>

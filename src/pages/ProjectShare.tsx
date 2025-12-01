@@ -98,14 +98,10 @@ const ProjectShare = () => {
         return;
       }
 
-      // Set the password from database
-      if (data?.share_password) {
-        setProjectPassword(data.share_password);
-        console.log('Fetched password from database:', data.share_password);
-      } else {
-        console.log('No password set for this project (field is null/empty)');
-        setProjectPassword('');
-      }
+      // share_password column doesn't exist in DB schema
+      // Setting as empty for now
+      setProjectPassword('');
+      console.log('Password feature not available (column missing in schema)');
     } catch (err) {
       console.error('Error fetching project password:', err);
       toast({

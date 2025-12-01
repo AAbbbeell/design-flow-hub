@@ -44,25 +44,19 @@ export const MessageThread = ({ messages: initialMessages, projectId, onMessageS
       if (user) {
         setUserEmail(user.email || "");
         
-        // Get user profile to check role
-        const { data: profile } = await supabase
-          .from('profiles')
+        // Check user role from user_roles table
+        const { data: roleData } = await supabase
+          .from('user_roles')
           .select('role')
-          .eq('id', user.id)
-          .single();
+          .eq('user_id', user.id)
+          .maybeSingle();
         
         // Check if user is admin by role or by specific email domains
-        const adminEmails = ['admin@designhub.co', 'emekuabel@gmail.com']; // Add your admin emails
+        const adminEmails = ['admin@designhub.co', 'emekuabel@gmail.com'];
         const isAdminByEmail = user.email ? adminEmails.includes(user.email) : false;
-        const isAdminByRole = profile?.role === 'admin';
+        const isAdminByRole = roleData?.role === 'admin';
         
         setIsAdmin(isAdminByEmail || isAdminByRole);
-        
-        console.log('User admin status:', { 
-          email: user.email, 
-          role: profile?.role, 
-          isAdmin: isAdminByEmail || isAdminByRole 
-        });
       }
     }
     

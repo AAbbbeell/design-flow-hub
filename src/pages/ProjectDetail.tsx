@@ -87,8 +87,8 @@ const ProjectDetail = () => {
         });
       } else {
         setProject(data);
-        // Load deliverables from database
-        setDeliverables(data.deliverables || []);
+        // Deliverables column doesn't exist - keeping as empty array
+        setDeliverables([]);
         // Find the active stage from timeline
         if (data?.timeline && Array.isArray(data.timeline)) {
           const activePhase = (data.timeline as any[]).find((phase: any) => phase.status === 'active');
@@ -541,23 +541,12 @@ const ProjectDetail = () => {
                                   const updated = deliverables.filter((_, i) => i !== index);
                                   setDeliverables(updated);
                                   
-                                  const { error } = await supabase
-                                    .from('projects')
-                                    .update({ deliverables: updated })
-                                    .eq('id', projectId);
-                                  
-                                  if (error) {
-                                    toast({
-                                      title: "Error",
-                                      description: "Failed to remove deliverable",
-                                      variant: "destructive",
-                                    });
-                                  } else {
-                                    toast({
-                                      title: "Removed",
-                                      description: "Deliverable removed successfully",
-                                    });
-                                  }
+                                  // Note: deliverables column doesn't exist in DB schema
+                                  // Keeping in local state only for now
+                                  toast({
+                                    title: "Deliverable removed",
+                                    description: "Changes are local only",
+                                  });
                                 }}
                               >
                                 Remove
@@ -579,24 +568,11 @@ const ProjectDetail = () => {
                                 setDeliverables(updated);
                                 setNewDeliverable("");
                                 
-                                supabase
-                                  .from('projects')
-                                  .update({ deliverables: updated })
-                                  .eq('id', projectId)
-                                  .then(({ error }) => {
-                                    if (error) {
-                                      toast({
-                                        title: "Error",
-                                        description: "Failed to add deliverable",
-                                        variant: "destructive",
-                                      });
-                                    } else {
-                                      toast({
-                                        title: "Added",
-                                        description: "Deliverable added successfully",
-                                      });
-                                    }
-                                  });
+                                // Note: deliverables column doesn't exist in DB schema
+                                toast({
+                                  title: "Deliverable added",
+                                  description: "Changes are local only",
+                                });
                               }
                             }}
                           />
@@ -609,23 +585,11 @@ const ProjectDetail = () => {
                               setDeliverables(updated);
                               setNewDeliverable("");
                               
-                              const { error } = await supabase
-                                .from('projects')
-                                .update({ deliverables: updated })
-                                .eq('id', projectId);
-                              
-                              if (error) {
-                                toast({
-                                  title: "Error",
-                                  description: "Failed to add deliverable",
-                                  variant: "destructive",
-                                });
-                              } else {
-                                toast({
-                                  title: "Added",
-                                  description: "Deliverable added successfully",
-                                });
-                              }
+                              // Note: deliverables column doesn't exist in DB schema
+                              toast({
+                                title: "Deliverable added",
+                                description: "Changes are local only",
+                              });
                             }}
                           >
                             Add

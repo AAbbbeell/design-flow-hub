@@ -1,13 +1,15 @@
 import { Sidebar } from "@/components/Sidebar";
 import { ProjectCard } from "@/components/ProjectCard";
-import { Search, LogOut } from "lucide-react";
+import { EmptyState } from "@/components/EmptyState";
+import { StatCard } from "@/components/StatCard";
+import { PageHeader } from "@/components/PageHeader";
+import { Search, LogOut, FolderOpen } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
+import { useProjects } from "@/hooks/useProjects";
+import { calculateProjectStats } from "@/utils/projectStats";
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -30,108 +32,49 @@ const Dashboard = () => {
     }
   };
 
-  const { data: projects, isLoading } = useQuery({
-    queryKey: ['projects'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('projects')
-        .select(`
-          *,
-          messages:messages(count),
-          files:files(count)
-        `)
-        .order('created_at', { ascending: false });
-      
-      if (error) throw error;
-      
-      return data?.map(project => {
-        // Extract active stage from timeline
-        let currentStage = 'No active stage';
-        if (project.timeline && Array.isArray(project.timeline)) {
-          const activePhase = (project.timeline as any[]).find((phase: any) => phase.status === 'active');
-          if (activePhase?.stage) {
-            currentStage = activePhase.stage;
-          }
-        }
-        
-        return {
-          id: project.id,
-          title: project.title,
-          client: project.client_name || 'Unknown Client',
-          status: project.status as "active" | "review" | "completed",
-          stage: currentStage,
-          messages: project.messages?.[0]?.count || 0,
-          files: project.files?.[0]?.count || 0,
-          dueDate: project.due_date ? format(new Date(project.due_date), 'MMM dd, yyyy') : 'No due date',
-        };
-      }) || [];
-    },
-  });
-
-  // Calculate stats from real data
-  const stats = {
-    activeProjects: projects?.filter(p => p.status === 'active').length || 0,
-    pendingReviews: projects?.filter(p => p.status === 'review').length || 0,
-    totalMessages: projects?.reduce((sum, p) => sum + p.messages, 0) || 0,
-    totalFiles: projects?.reduce((sum, p) => sum + p.files, 0) || 0,
-  };
+  const { projects, isLoading } = useProjects();
+  const stats = calculateProjectStats(projects);
 
   return (
     <div className="flex min-h-screen">
       <Sidebar />
       
       <main className="flex-1 ml-64">
-        {/* Header */}
-        <header className="sticky top-0 z-10 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-border">
-          <div className="px-8 py-6">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <h1 className="text-3xl font-bold mb-1">Dashboard</h1>
-                <p className="text-muted-foreground">
-                  Manage your design projects and client communications
-                </p>
-              </div>
-              <Button
-                onClick={handleLogout}
-                variant="outline"
-                size="default"
-                className="gap-2"
-              >
-                <LogOut className="h-4 w-4" />
-                Logout
-              </Button>
-            </div>
-          </div>
-        </header>
+        <PageHeader
+          title="Dashboard"
+          description="Manage your design projects and client communications"
+          action={{
+            label: "Logout",
+            icon: <LogOut className="h-4 w-4" />,
+            onClick: handleLogout,
+            variant: "outline",
+          }}
+        />
 
         {/* Content */}
         <div className="p-8 space-y-8">
           {/* Stats */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div className="bg-gradient-card p-6 rounded-xl border border-border shadow-soft">
-              <p className="text-sm text-muted-foreground mb-1">Active Projects</p>
-              <p className="text-3xl font-bold mb-1">{stats.activeProjects}</p>
-              <p className="text-xs text-muted-foreground">
-                {stats.activeProjects === 1 ? '1 project' : `${stats.activeProjects} projects`}
-              </p>
-            </div>
-            <div className="bg-gradient-card p-6 rounded-xl border border-border shadow-soft">
-              <p className="text-sm text-muted-foreground mb-1">Pending Reviews</p>
-              <p className="text-3xl font-bold mb-1">{stats.pendingReviews}</p>
-              <p className="text-xs text-muted-foreground">
-                {stats.pendingReviews === 1 ? '1 project' : `${stats.pendingReviews} projects`}
-              </p>
-            </div>
-            <div className="bg-gradient-card p-6 rounded-xl border border-border shadow-soft">
-              <p className="text-sm text-muted-foreground mb-1">Messages</p>
-              <p className="text-3xl font-bold mb-1">{stats.totalMessages}</p>
-              <p className="text-xs text-muted-foreground">Total across all projects</p>
-            </div>
-            <div className="bg-gradient-card p-6 rounded-xl border border-border shadow-soft">
-              <p className="text-sm text-muted-foreground mb-1">Deliverables</p>
-              <p className="text-3xl font-bold mb-1">{stats.totalFiles}</p>
-              <p className="text-xs text-muted-foreground">Files uploaded</p>
-            </div>
+            <StatCard
+              label="Active Projects"
+              value={stats.activeProjects}
+              description={stats.activeProjects === 1 ? '1 project' : `${stats.activeProjects} projects`}
+            />
+            <StatCard
+              label="Pending Reviews"
+              value={stats.pendingReviews}
+              description={stats.pendingReviews === 1 ? '1 project' : `${stats.pendingReviews} projects`}
+            />
+            <StatCard
+              label="Messages"
+              value={stats.totalMessages}
+              description="Total across all projects"
+            />
+            <StatCard
+              label="Deliverables"
+              value={stats.totalFiles}
+              description="Files uploaded"
+            />
           </div>
 
           {/* Search & Filter */}
@@ -157,7 +100,11 @@ const Dashboard = () => {
                 ))}
               </div>
             ) : (
-              <div className="text-muted-foreground">No projects found</div>
+              <EmptyState
+                icon={FolderOpen}
+                title="No projects yet"
+                description="Get started by creating your first project"
+              />
             )}
           </div>
         </div>
