@@ -58,7 +58,6 @@ const ProjectDetail = () => {
   const [newDeliverable, setNewDeliverable] = useState("");
   const [isEditingDeliverables, setIsEditingDeliverables] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -87,8 +86,8 @@ const ProjectDetail = () => {
         });
       } else {
         setProject(data);
-        // Deliverables column doesn't exist - keeping as empty array
-        setDeliverables([]);
+        // Load deliverables from database
+        setDeliverables(data.deliverables || []);
         // Find the active stage from timeline
         if (data?.timeline && Array.isArray(data.timeline)) {
           const activePhase = (data.timeline as any[]).find((phase: any) => phase.status === 'active');
@@ -100,6 +99,28 @@ const ProjectDetail = () => {
       setLoading(false);
     }
     loadProject();
+  }, [projectId]);
+
+  // Mark messages as read when viewing the Messages tab
+  useEffect(() => {
+    async function markMessagesAsRead() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      // Mark all unread messages in this project as read
+      await supabase
+        .from('messages')
+        .update({ 
+          is_read: true, 
+          read_at: new Date().toISOString(),
+          read_by: user.id 
+        })
+        .eq('project_id', projectId)
+        .eq('is_read', false);
+    }
+
+    // Only mark as read when messages are actually being viewed
+    // We'll trigger this manually when the Messages tab is clicked
   }, [projectId]);
 
   // Fetch messages with enriched data
@@ -135,13 +156,10 @@ const ProjectDetail = () => {
       // Enrich messages with profile data
       return messages.map((msg: any) => {
         const profile = profileMap.get(msg.sender_id);
-        // For client messages without sender_id, use the project's client name
-        let senderName = profile?.full_name || profile?.email || msg.sender_id;
-        if (!senderName && msg.sender_type === 'client') {
-          senderName = project?.client_name || 'Client';
-        } else if (!senderName) {
-          senderName = 'User';
-        }
+        // For client messages without a sender_id, use the project's client_name
+        const senderName = profile?.full_name || profile?.email || 
+                          (msg.sender_type === 'client' && project?.client_name) || 
+                          'Unknown User';
         return {
           id: msg.id,
           sender: senderName,
@@ -150,38 +168,34 @@ const ProjectDetail = () => {
           timestamp: msg.created_at ? formatDistanceToNow(new Date(msg.created_at), { addSuffix: true }) : 'unknown time',
           created_at: msg.created_at,
           sender_id: msg.sender_id,
+          is_read: msg.is_read,
           profile: profile
         };
       });
     },
   });
 
-  // Calculate unread messages
-  useEffect(() => {
-    if (messagesData.length > 0) {
-      const lastViewedKey = `lastViewed_${projectId}_messages`;
-      const lastViewedTime = localStorage.getItem(lastViewedKey);
-      
-      if (lastViewedTime) {
-        const unread = messagesData.filter((msg: any) => {
-          return new Date(msg.created_at) > new Date(lastViewedTime);
-        }).length;
-        setUnreadMessagesCount(unread);
-      } else {
-        // First time viewing, count all messages as unread
-        setUnreadMessagesCount(messagesData.length);
-      }
-    } else {
-      setUnreadMessagesCount(0);
-    }
-  }, [messagesData, projectId]);
+  // Count unread messages
+  const unreadCount = messagesData.filter((msg: any) => !msg.is_read).length;
 
-  // Mark messages as read when viewing the Messages tab
-  const handleMarkMessagesRead = () => {
-    const lastViewedKey = `lastViewed_${projectId}_messages`;
-    localStorage.setItem(lastViewedKey, new Date().toISOString());
-    setUnreadMessagesCount(0);
-  };
+  // Mark messages as read when Messages tab is clicked
+  async function handleMessagesTabClick() {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return;
+
+    await supabase
+      .from('messages')
+      .update({ 
+        is_read: true, 
+        read_at: new Date().toISOString(),
+        read_by: user.id 
+      })
+      .eq('project_id', projectId)
+      .eq('is_read', false);
+
+    // Refetch to update the badge
+    refetchMessages();
+  }
 
   // Fetch files from database
   const { data: filesData = [], refetch: refetchFiles } = useQuery({
@@ -485,11 +499,11 @@ const ProjectDetail = () => {
           <Tabs defaultValue="overview" className="space-y-6">
             <TabsList className="bg-muted">
               <TabsTrigger value="overview">Overview</TabsTrigger>
-              <TabsTrigger value="messages" onClick={handleMarkMessagesRead}>
+              <TabsTrigger value="messages" onClick={handleMessagesTabClick}>
                 Messages
-                {unreadMessagesCount > 0 && (
+                {unreadCount > 0 && (
                   <Badge variant="secondary" className="ml-2 bg-primary/10 text-primary">
-                    {unreadMessagesCount}
+                    {unreadCount}
                   </Badge>
                 )}
               </TabsTrigger>
@@ -541,12 +555,23 @@ const ProjectDetail = () => {
                                   const updated = deliverables.filter((_, i) => i !== index);
                                   setDeliverables(updated);
                                   
-                                  // Note: deliverables column doesn't exist in DB schema
-                                  // Keeping in local state only for now
-                                  toast({
-                                    title: "Deliverable removed",
-                                    description: "Changes are local only",
-                                  });
+                                  const { error } = await supabase
+                                    .from('projects')
+                                    .update({ deliverables: updated })
+                                    .eq('id', projectId);
+                                  
+                                  if (error) {
+                                    toast({
+                                      title: "Error",
+                                      description: "Failed to remove deliverable",
+                                      variant: "destructive",
+                                    });
+                                  } else {
+                                    toast({
+                                      title: "Removed",
+                                      description: "Deliverable removed successfully",
+                                    });
+                                  }
                                 }}
                               >
                                 Remove
@@ -568,11 +593,24 @@ const ProjectDetail = () => {
                                 setDeliverables(updated);
                                 setNewDeliverable("");
                                 
-                                // Note: deliverables column doesn't exist in DB schema
-                                toast({
-                                  title: "Deliverable added",
-                                  description: "Changes are local only",
-                                });
+                                supabase
+                                  .from('projects')
+                                  .update({ deliverables: updated })
+                                  .eq('id', projectId)
+                                  .then(({ error }) => {
+                                    if (error) {
+                                      toast({
+                                        title: "Error",
+                                        description: "Failed to add deliverable",
+                                        variant: "destructive",
+                                      });
+                                    } else {
+                                      toast({
+                                        title: "Added",
+                                        description: "Deliverable added successfully",
+                                      });
+                                    }
+                                  });
                               }
                             }}
                           />
@@ -585,11 +623,23 @@ const ProjectDetail = () => {
                               setDeliverables(updated);
                               setNewDeliverable("");
                               
-                              // Note: deliverables column doesn't exist in DB schema
-                              toast({
-                                title: "Deliverable added",
-                                description: "Changes are local only",
-                              });
+                              const { error } = await supabase
+                                .from('projects')
+                                .update({ deliverables: updated })
+                                .eq('id', projectId);
+                              
+                              if (error) {
+                                toast({
+                                  title: "Error",
+                                  description: "Failed to add deliverable",
+                                  variant: "destructive",
+                                });
+                              } else {
+                                toast({
+                                  title: "Added",
+                                  description: "Deliverable added successfully",
+                                });
+                              }
                             }}
                           >
                             Add

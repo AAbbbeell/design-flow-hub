@@ -2,10 +2,9 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { MessageSquare, ChevronDown, ChevronUp } from "lucide-react";
+import { CheckCircle2, Circle, Clock, AlertCircle, MessageSquare, ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
 import { formatDistanceToNow } from "date-fns";
-import { feedbackStatusConfig, categoryConfig, priorityConfig } from "@/utils/statusConfig";
 
 interface FeedbackItem {
   id: string;
@@ -27,13 +26,73 @@ interface FeedbackCardProps {
   onResponseSubmit?: (id: string, response: string) => void;
 }
 
+const statusConfig = {
+  pending: {
+    icon: Clock,
+    label: "Pending",
+    className: "bg-yellow-500/10 text-yellow-700 dark:text-yellow-400",
+    iconColor: "text-yellow-600",
+  },
+  reviewed: {
+    icon: Circle,
+    label: "Reviewed",
+    className: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
+    iconColor: "text-blue-600",
+  },
+  implemented: {
+    icon: CheckCircle2,
+    label: "Implemented",
+    className: "bg-green-500/10 text-green-700 dark:text-green-400",
+    iconColor: "text-green-600",
+  },
+};
+
+const categoryConfig = {
+  bug: {
+    label: "Bug Report",
+    className: "bg-red-500/10 text-red-700 dark:text-red-400",
+  },
+  feature: {
+    label: "Feature Request",
+    className: "bg-purple-500/10 text-purple-700 dark:text-purple-400",
+  },
+  design: {
+    label: "Design Feedback",
+    className: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
+  },
+  general: {
+    label: "General Comment",
+    className: "bg-gray-500/10 text-gray-700 dark:text-gray-400",
+  },
+};
+
+const priorityConfig = {
+  low: {
+    label: "Low",
+    className: "bg-gray-500/10 text-gray-700 dark:text-gray-400",
+  },
+  medium: {
+    label: "Medium",
+    className: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
+  },
+  high: {
+    label: "High",
+    className: "bg-orange-500/10 text-orange-700 dark:text-orange-400",
+  },
+  critical: {
+    label: "Critical",
+    className: "bg-red-500/10 text-red-700 dark:text-red-400",
+  },
+};
 
 export const FeedbackCard = ({ feedback, isAdmin = false, onStatusUpdate, onResponseSubmit }: FeedbackCardProps) => {
   const [showResponse, setShowResponse] = useState(!!feedback.admin_response);
   const [isResponding, setIsResponding] = useState(false);
   const [responseText, setResponseText] = useState("");
 
-  const statusConf = feedbackStatusConfig[feedback.status];
+  const statusConf = statusConfig[feedback.status];
+  const categoryConf = categoryConfig[feedback.category];
+  const priorityConf = priorityConfig[feedback.priority];
   const StatusIcon = statusConf.icon;
 
   const handleStatusChange = (newStatus: string) => {

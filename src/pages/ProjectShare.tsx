@@ -53,7 +53,6 @@ const ProjectShare = () => {
   const [feedbackCategory, setFeedbackCategory] = useState("general");
   const [feedbackPriority, setFeedbackPriority] = useState("medium");
   const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
-  const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
 
   // Fetch project password on mount
   useEffect(() => {
@@ -98,10 +97,14 @@ const ProjectShare = () => {
         return;
       }
 
-      // share_password column doesn't exist in DB schema
-      // Setting as empty for now
-      setProjectPassword('');
-      console.log('Password feature not available (column missing in schema)');
+      // Set the password from database
+      if (data?.share_password) {
+        setProjectPassword(data.share_password);
+        console.log('Fetched password from database:', data.share_password);
+      } else {
+        console.log('No password set for this project (field is null/empty)');
+        setProjectPassword('');
+      }
     } catch (err) {
       console.error('Error fetching project password:', err);
       toast({
@@ -226,13 +229,10 @@ const ProjectShare = () => {
 
       return messages.map((msg: any) => {
         const profile = profileMap.get(msg.sender_id);
-        // For client messages without sender_id, use the project's client name
-        let senderName = profile?.full_name || profile?.email || msg.sender_id;
-        if (!senderName && msg.sender_type === 'client') {
-          senderName = project?.client_name || 'Client';
-        } else if (!senderName) {
-          senderName = 'User';
-        }
+        // For client messages without a sender_id, use the project's client_name
+        const senderName = profile?.full_name || profile?.email || 
+                          (msg.sender_type === 'client' && project?.client_name) || 
+                          'Unknown User';
         return {
           id: msg.id,
           sender: senderName,
@@ -241,38 +241,31 @@ const ProjectShare = () => {
           timestamp: msg.created_at ? formatDistanceToNow(new Date(msg.created_at), { addSuffix: true }) : 'unknown time',
           created_at: msg.created_at,
           sender_id: msg.sender_id,
-          profile: profile
+          profile: profile,
+          is_read: msg.is_read
         };
       });
     },
   });
 
-  // Calculate unread messages
-  useEffect(() => {
-    if (messagesData.length > 0) {
-      const lastViewedKey = `lastViewed_share_${projectId}_messages`;
-      const lastViewedTime = localStorage.getItem(lastViewedKey);
-      
-      if (lastViewedTime) {
-        const unread = messagesData.filter((msg: any) => {
-          return new Date(msg.created_at) > new Date(lastViewedTime);
-        }).length;
-        setUnreadMessagesCount(unread);
-      } else {
-        // First time viewing, count all messages as unread
-        setUnreadMessagesCount(messagesData.length);
-      }
-    } else {
-      setUnreadMessagesCount(0);
-    }
-  }, [messagesData, projectId]);
+  // Calculate unread message count
+  const unreadCount = messagesData.filter((msg: any) => !msg.is_read).length;
 
-  // Mark messages as read when viewing the Messages tab
-  const handleMarkMessagesRead = () => {
-    const lastViewedKey = `lastViewed_share_${projectId}_messages`;
-    localStorage.setItem(lastViewedKey, new Date().toISOString());
-    setUnreadMessagesCount(0);
-  };
+  // Mark messages as read when Messages tab is clicked
+  async function handleMessagesTabClick() {
+    // For client view, we'll mark messages as read without auth (using NULL for read_by)
+    await supabase
+      .from('messages')
+      .update({ 
+        is_read: true, 
+        read_at: new Date().toISOString(),
+        read_by: null // Client doesn't have auth, so NULL
+      })
+      .eq('project_id', projectId)
+      .eq('is_read', false);
+    
+    refetchMessages();
+  }
 
   // Fetch feedback from database
   const { data: feedbackData = [], refetch: refetchFeedback } = useQuery({
@@ -472,11 +465,11 @@ const ProjectShare = () => {
       <Tabs defaultValue="overview" className="space-y-6">
         <TabsList className="bg-muted">
           <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="messages" onClick={handleMarkMessagesRead}>
+          <TabsTrigger value="messages" onClick={handleMessagesTabClick}>
             Messages
-            {unreadMessagesCount > 0 && (
+            {unreadCount > 0 && (
               <Badge variant="secondary" className="ml-2 bg-primary/10 text-primary">
-                {unreadMessagesCount}
+                {unreadCount}
               </Badge>
             )}
           </TabsTrigger>
