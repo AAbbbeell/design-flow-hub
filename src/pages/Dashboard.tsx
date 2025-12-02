@@ -1,6 +1,6 @@
 import { Sidebar } from "@/components/Sidebar";
 import { ProjectCard } from "@/components/ProjectCard";
-import { Search, LogOut } from "lucide-react";
+import { Search, LogOut, Menu } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
@@ -8,10 +8,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
 
 const Dashboard = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   
   const handleLogout = async () => {
     try {
@@ -81,16 +83,25 @@ const Dashboard = () => {
 
   return (
     <div className="flex min-h-screen">
-      <Sidebar />
+      <Sidebar mobileOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
       
-      <main className="flex-1 ml-64">
+      <main className="flex-1 lg:ml-64">
         {/* Header */}
         <header className="sticky top-0 z-10 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-border">
-          <div className="px-8 py-6">
-            <div className="flex items-center justify-between gap-4">
+          <div className="px-4 sm:px-8 py-6">
+            {/* Mobile menu button */}
+            <button
+              onClick={() => setMobileMenuOpen(true)}
+              className="lg:hidden mb-4 p-2 hover:bg-secondary rounded-lg inline-flex items-center gap-2"
+            >
+              <Menu className="h-5 w-5" />
+              <span className="text-sm">Menu</span>
+            </button>
+            
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
-                <h1 className="text-3xl font-bold mb-1">Dashboard</h1>
-                <p className="text-muted-foreground">
+                <h1 className="text-2xl sm:text-3xl font-bold mb-1">Dashboard</h1>
+                <p className="text-sm sm:text-base text-muted-foreground">
                   Manage your design projects and client communications
                 </p>
               </div>
@@ -98,19 +109,19 @@ const Dashboard = () => {
                 onClick={handleLogout}
                 variant="outline"
                 size="default"
-                className="gap-2"
+                className="gap-2 w-full sm:w-auto"
               >
                 <LogOut className="h-4 w-4" />
-                Logout
+                <span>Logout</span>
               </Button>
             </div>
           </div>
         </header>
 
         {/* Content */}
-        <div className="p-8 space-y-8">
+        <div className="p-4 sm:p-8 space-y-8">
           {/* Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-gradient-card p-6 rounded-xl border border-border shadow-soft">
               <p className="text-sm text-muted-foreground mb-1">Active Projects</p>
               <p className="text-3xl font-bold mb-1">{stats.activeProjects}</p>
@@ -139,7 +150,7 @@ const Dashboard = () => {
 
           {/* Search & Filter */}
           <div className="flex items-center gap-3">
-            <div className="relative flex-1 max-w-md">
+            <div className="relative flex-1 sm:max-w-md">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search projects..."
@@ -150,11 +161,11 @@ const Dashboard = () => {
 
           {/* Projects Grid */}
           <div>
-            <h2 className="text-xl font-semibold mb-4">Active Projects</h2>
+            <h2 className="text-lg sm:text-xl font-semibold mb-4">Active Projects</h2>
             {isLoading ? (
               <div className="text-muted-foreground">Loading projects...</div>
             ) : projects && projects.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
                 {projects.map((project) => (
                   <ProjectCard key={project.id} {...project} />
                 ))}
