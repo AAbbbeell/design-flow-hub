@@ -28,7 +28,6 @@ const ProjectShare = () => {
   const [password, setPassword] = useState("");
   const [isChecking, setIsChecking] = useState(false);
   const [projectPassword, setProjectPassword] = useState<string>("");
-  const [isLoadingPassword, setIsLoadingPassword] = useState(true);
 
   // Project state
   const [project, setProject] = useState<Project | null>(null);
@@ -70,7 +69,6 @@ const ProjectShare = () => {
   }, [isUnlocked, projectId]);
 
   async function fetchProjectPassword() {
-    setIsLoadingPassword(true);
     try {
       console.log('Fetching password for project ID:', projectId);
       const { data, error } = await supabase
@@ -88,14 +86,16 @@ const ProjectShare = () => {
           description: `Failed to fetch project password: ${error.message}`,
           variant: "destructive",
         });
-        setIsLoadingPassword(false);
         return;
       }
 
       if (!data) {
         console.error('No project found with ID:', projectId);
-        setProjectNotFound(true);
-        setIsLoadingPassword(false);
+        toast({
+          title: "Project Not Found",
+          description: "Could not find this project in the database.",
+          variant: "destructive",
+        });
         return;
       }
 
@@ -114,8 +114,6 @@ const ProjectShare = () => {
         description: "An unexpected error occurred while fetching the password.",
         variant: "destructive",
       });
-    } finally {
-      setIsLoadingPassword(false);
     }
   }
 
@@ -252,9 +250,9 @@ const ProjectShare = () => {
             <Button 
               type="submit" 
               className="w-full bg-gradient-hero hover:opacity-90"
-              disabled={isChecking || isLoadingPassword}
+              disabled={isChecking}
             >
-              {isLoadingPassword ? "Loading..." : isChecking ? "Checking..." : "Unlock Project"}
+              {isChecking ? "Checking..." : "Unlock Project"}
             </Button>
           </form>
         </Card>
