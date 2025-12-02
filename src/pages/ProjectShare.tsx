@@ -104,8 +104,9 @@ const ProjectShare = () => {
         setProjectPassword(data.share_password);
         console.log('Fetched password from database:', data.share_password);
       } else {
-        console.log('No password set for this project (field is null/empty)');
+        console.log('No password set for this project - granting direct access');
         setProjectPassword('');
+        setIsUnlocked(true); // Auto-unlock if no password is set
       }
     } catch (err) {
       console.error('Error fetching project password:', err);
@@ -146,9 +147,7 @@ const ProjectShare = () => {
     } else {
       toast({
         title: "Access Denied",
-        description: projectPassword === '' 
-          ? "No password is set for this project. Contact the administrator."
-          : "Incorrect password. Please try again.",
+        description: "Incorrect password. Please try again.",
         variant: "destructive",
       });
     }
