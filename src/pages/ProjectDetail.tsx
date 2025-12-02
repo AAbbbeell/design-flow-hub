@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft, ExternalLink, Link2, Pencil } from "lucide-react";
+import { ArrowLeft, ExternalLink, Link2, Pencil, Menu } from "lucide-react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -34,6 +34,7 @@ const ProjectDetail = () => {
   const [editedClient, setEditedClient] = useState('');
   const [editedDescription, setEditedDescription] = useState('');
   const [editedDueDate, setEditedDueDate] = useState('');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -139,8 +140,8 @@ const ProjectDetail = () => {
   if (loading) {
     return (
       <div className="flex min-h-screen">
-        <Sidebar />
-        <main className="flex-1 ml-64 p-8">
+        <Sidebar mobileOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
+        <main className="flex-1 lg:ml-64 p-4 sm:p-8">
           <div className="text-muted-foreground">Loading project...</div>
         </main>
       </div>
@@ -150,10 +151,10 @@ const ProjectDetail = () => {
   if (!project) {
     return (
       <div className="flex min-h-screen">
-        <Sidebar />
-        <main className="flex-1 ml-64 p-8">
+        <Sidebar mobileOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
+        <main className="flex-1 lg:ml-64 p-4 sm:p-8">
           <div className="space-y-4">
-            <h1 className="text-2xl font-bold">Project Not Found</h1>
+            <h1 className="text-xl sm:text-2xl font-bold">Project Not Found</h1>
             <p className="text-muted-foreground">This project doesn't exist or you don't have access to it.</p>
             <Button onClick={() => navigate('/projects')} variant="outline">
               <ArrowLeft className="h-4 w-4 mr-2" />
@@ -167,12 +168,20 @@ const ProjectDetail = () => {
 
   return (
     <div className="flex min-h-screen">
-      <Sidebar />
+      <Sidebar mobileOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
       
-      <main className="flex-1 ml-64">
+      <main className="flex-1 lg:ml-64">
         {/* Header */}
         <header className="bg-gradient-card border-b border-border">
-          <div className="px-8 py-6">
+          <div className="px-4 sm:px-8 py-6">
+            {/* Mobile menu button */}
+            <button
+              onClick={() => setMobileMenuOpen(true)}
+              className="lg:hidden mb-4 p-2 hover:bg-secondary rounded-lg inline-flex items-center gap-2"
+            >
+              <Menu className="h-5 w-5" />
+              <span className="text-sm">Menu</span>
+            </button>
             <Link to="/">
               <Button variant="ghost" size="sm" className="mb-4 -ml-2">
                 <ArrowLeft className="h-4 w-4 mr-2" />
@@ -180,10 +189,10 @@ const ProjectDetail = () => {
               </Button>
             </Link>
             
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-3 mb-2">
-                  <h1 className="text-3xl font-bold">{project.title}</h1>
+            <div className="flex flex-col sm:flex-row items-start justify-between gap-4">
+              <div className="flex-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-3 mb-2">
+                  <h1 className="text-2xl sm:text-3xl font-bold">{project.title}</h1>
                   <Badge className="bg-primary/10 text-primary">{project.status}</Badge>
                 </div>
                 <p className="text-muted-foreground mb-4">{project.client_name || 'No client'}</p>
@@ -198,14 +207,14 @@ const ProjectDetail = () => {
                   </div>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <Button variant="outline" onClick={() => { navigator.clipboard?.writeText(shareUrl).then(()=> alert('Share link copied')) }}>
-                  <Link2 className="h-4 w-4 mr-2" />
-                  Share
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <Button variant="outline" size="sm" onClick={() => { navigator.clipboard?.writeText(shareUrl).then(()=> alert('Share link copied')) }} className="flex-1 sm:flex-none">
+                  <Link2 className="h-4 w-4 sm:mr-2" />
+                  <span className="hidden sm:inline">Share</span>
                 </Button>
-                <Button variant="outline">
-                  <ExternalLink className="h-4 w-4 mr-2" />
-                  View Contract
+                <Button variant="outline" size="sm" className="flex-1 sm:flex-none">
+                  <ExternalLink className="h-4 w-4 sm:mr-2" />
+                  <span className="hidden sm:inline">View Contract</span>
                 </Button>
               </div>
             </div>
@@ -213,9 +222,9 @@ const ProjectDetail = () => {
         </header>
 
         {/* Content */}
-        <div className="p-8">
+        <div className="p-4 sm:p-8">
           <Tabs defaultValue="overview" className="space-y-6">
-            <TabsList className="bg-muted">
+            <TabsList className="bg-muted w-full sm:w-auto overflow-x-auto flex">
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="messages" onClick={markAsRead}>
                 Messages

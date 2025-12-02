@@ -1,6 +1,7 @@
 import { NavLink } from "@/components/NavLink";
-import { LayoutDashboard, FolderKanban, MessageSquare, Settings } from "lucide-react";
+import { LayoutDashboard, FolderKanban, MessageSquare, Settings, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useState } from "react";
 
 const navigation = [
   { name: "Dashboard", href: "/", icon: LayoutDashboard },
@@ -9,14 +10,34 @@ const navigation = [
   { name: "Settings", href: "/settings", icon: Settings },
 ];
 
-export const Sidebar = () => {
+export const Sidebar = ({ mobileOpen, onClose }: { mobileOpen?: boolean; onClose?: () => void }) => {
   return (
-    <aside className="fixed left-0 top-0 h-screen w-64 border-r border-border bg-card shadow-soft flex flex-col">
+    <>
+      {/* Mobile overlay */}
+      {mobileOpen && (
+        <div 
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          onClick={onClose}
+        />
+      )}
+      
+      {/* Sidebar */}
+      <aside className={cn(
+        "fixed left-0 top-0 h-screen w-64 border-r border-border bg-card shadow-soft flex flex-col z-50 transition-transform duration-300",
+        "lg:translate-x-0",
+        mobileOpen ? "translate-x-0" : "-translate-x-full"
+      )}>
       {/* Logo */}
-      <div className="h-16 flex items-center px-6 border-b border-border">
+      <div className="h-16 flex items-center justify-between px-6 border-b border-border">
         <h1 className="text-xl font-bold bg-gradient-hero bg-clip-text text-transparent">
           ABCONNECT
         </h1>
+        <button
+          onClick={onClose}
+          className="lg:hidden p-2 hover:bg-secondary rounded-lg"
+        >
+          <X className="h-5 w-5" />
+        </button>
       </div>
 
       {/* Navigation */}
@@ -49,5 +70,6 @@ export const Sidebar = () => {
         </div>
       </div>
     </aside>
+    </>
   );
 };
