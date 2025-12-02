@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,37 +8,28 @@ import { CheckCircle2, XCircle, Loader2 } from "lucide-react";
 
 const ConfirmEmail = () => {
   const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
-  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { toast } = useToast();
 
   useEffect(() => {
     const confirmEmail = async () => {
       try {
-        // Get token from URL
-        const token = searchParams.get('token');
-        const type = searchParams.get('type');
-
-        // If there's a token in the URL, Supabase will handle it automatically
-        if (token && type === 'signup') {
-          // Wait a moment for Supabase to process the token
-          await new Promise(resolve => setTimeout(resolve, 1000));
-        }
-
-        // Check if user is confirmed
-        const { data: { user }, error } = await supabase.auth.getUser();
+        // Supabase automatically handles the token from the URL hash
+        // We just need to check the current session
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
         
-        if (error) {
-          console.error("Auth error:", error);
+        if (sessionError) {
+          console.error("Session error:", sessionError);
           setStatus("error");
           return;
         }
 
-        if (user) {
+        // If there's a valid session, email is confirmed
+        if (session?.user) {
           setStatus("success");
           toast({
             title: "Email confirmed",
-            description: "Your email has been successfully verified.",
+            description: "Your email has been successfully verified. Redirecting...",
           });
           
           // Auto-redirect to dashboard after 2 seconds
@@ -46,6 +37,7 @@ const ConfirmEmail = () => {
             navigate("/");
           }, 2000);
         } else {
+          // No session means the link is invalid or expired
           setStatus("error");
         }
       } catch (error) {
@@ -54,8 +46,13 @@ const ConfirmEmail = () => {
       }
     };
 
-    confirmEmail();
-  }, [searchParams, toast, navigate]);
+    // Wait a moment for Supabase to process the hash
+    const timer = setTimeout(() => {
+      confirmEmail();
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [toast, navigate]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-secondary/20 to-background p-4">
