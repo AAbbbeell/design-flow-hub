@@ -10,7 +10,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, ExternalLink, Link2 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { ArrowLeft, ExternalLink, Link2, Pencil } from "lucide-react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -27,6 +29,11 @@ const ProjectDetail = () => {
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
   const [currentStage, setCurrentStage] = useState('No active stage');
+  const [isEditingOverview, setIsEditingOverview] = useState(false);
+  const [editedTitle, setEditedTitle] = useState('');
+  const [editedClient, setEditedClient] = useState('');
+  const [editedDescription, setEditedDescription] = useState('');
+  const [editedDueDate, setEditedDueDate] = useState('');
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -77,6 +84,56 @@ const ProjectDetail = () => {
   const handleTimelineUpdate = (timeline: TimelinePhase[]) => {
     const activePhase = timeline.find((phase) => phase.status === 'active');
     setCurrentStage(activePhase?.stage || 'No active stage');
+  };
+
+  const openEditDialog = () => {
+    if (project) {
+      setEditedTitle(project.title || '');
+      setEditedClient(project.client_name || '');
+      setEditedDescription(project.description || '');
+      setEditedDueDate(project.due_date || '');
+      setIsEditingOverview(true);
+    }
+  };
+
+  const handleSaveOverview = async () => {
+    try {
+      const { error } = await supabase
+        .from('projects')
+        .update({
+          title: editedTitle,
+          client_name: editedClient,
+          description: editedDescription,
+          due_date: editedDueDate || null,
+        })
+        .eq('id', projectId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Updated",
+        description: "Project overview has been updated successfully.",
+      });
+
+      // Reload project data
+      const { data } = await supabase
+        .from('projects')
+        .select('*')
+        .eq('id', projectId)
+        .maybeSingle();
+
+      if (data) {
+        setProject(data as unknown as Project);
+      }
+
+      setIsEditingOverview(false);
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update project overview",
+        variant: "destructive",
+      });
+    }
   };
 
   if (loading) {
@@ -182,11 +239,17 @@ const ProjectDetail = () => {
             {/* Overview */}
             <TabsContent value="overview" className="space-y-6">
               <Card className="p-6">
-                <h3 className="font-semibold text-lg mb-4">Project Overview</h3>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-semibold text-lg">Project Overview</h3>
+                  <Button size="sm" variant="outline" onClick={openEditDialog}>
+                    <Pencil className="h-4 w-4 mr-2" />
+                    Edit
+                  </Button>
+                </div>
                 <div className="space-y-4 text-sm">
                   <div>
                     <h4 className="font-medium mb-2">Objective</h4>
-                    <p className="text-muted-foreground leading-relaxed">
+                    <p className="text-muted-foreground leading-relaxed whitespace-pre-wrap">
                       {project.description || 'Complete brand identity redesign including logo, color palette, typography system, and brand guidelines. The new identity should reflect modern tech aesthetics while maintaining approachability.'}
                     </p>
                   </div>
@@ -271,6 +334,65 @@ const ProjectDetail = () => {
           </Tabs>
         </div>
       </main>
+
+      {/* Edit Overview Dialog */}
+      <Dialog open={isEditingOverview} onOpenChange={setIsEditingOverview}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Edit Project Overview</DialogTitle>
+            <DialogDescription>
+              Update the project information below
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="edit-title">Project Title</Label>
+              <Input
+                id="edit-title"
+                value={editedTitle}
+                onChange={(e) => setEditedTitle(e.target.value)}
+                placeholder="Enter project title"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-client">Client Name</Label>
+              <Input
+                id="edit-client"
+                value={editedClient}
+                onChange={(e) => setEditedClient(e.target.value)}
+                placeholder="Enter client name"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-description">Description</Label>
+              <Textarea
+                id="edit-description"
+                value={editedDescription}
+                onChange={(e) => setEditedDescription(e.target.value)}
+                placeholder="Enter project description"
+                rows={4}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-due-date">Due Date</Label>
+              <Input
+                id="edit-due-date"
+                type="date"
+                value={editedDueDate}
+                onChange={(e) => setEditedDueDate(e.target.value)}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsEditingOverview(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSaveOverview}>
+              Save Changes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

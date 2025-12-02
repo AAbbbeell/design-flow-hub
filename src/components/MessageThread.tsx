@@ -150,7 +150,7 @@ export const MessageThread = ({ messages: initialMessages, projectId, onMessageS
                     {message.timestamp}
                   </span>
                 </div>
-                <p className="text-sm leading-relaxed">{message.content}</p>
+                <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.content}</p>
               </div>
             </div>
           </Card>

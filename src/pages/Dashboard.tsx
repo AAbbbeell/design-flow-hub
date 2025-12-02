@@ -38,7 +38,8 @@ const Dashboard = () => {
         .select(`
           *,
           messages:messages(count),
-          files:files(count)
+          files:files(count),
+          feedback:feedback(count)
         `)
         .order('created_at', { ascending: false });
       
@@ -62,6 +63,7 @@ const Dashboard = () => {
           stage: currentStage,
           messages: project.messages?.[0]?.count || 0,
           files: project.files?.[0]?.count || 0,
+          feedback: project.feedback?.[0]?.count || 0,
           dueDate: project.due_date ? format(new Date(project.due_date), 'MMM dd, yyyy') : 'No due date',
         };
       }) || [];
@@ -74,6 +76,7 @@ const Dashboard = () => {
     pendingReviews: projects?.filter(p => p.status === 'review').length || 0,
     totalMessages: projects?.reduce((sum, p) => sum + p.messages, 0) || 0,
     totalFiles: projects?.reduce((sum, p) => sum + p.files, 0) || 0,
+    totalFeedback: projects?.reduce((sum, p) => sum + (p.feedback || 0), 0) || 0,
   };
 
   return (
@@ -116,10 +119,10 @@ const Dashboard = () => {
               </p>
             </div>
             <div className="bg-gradient-card p-6 rounded-xl border border-border shadow-soft">
-              <p className="text-sm text-muted-foreground mb-1">Pending Reviews</p>
-              <p className="text-3xl font-bold mb-1">{stats.pendingReviews}</p>
+              <p className="text-sm text-muted-foreground mb-1">Feedback</p>
+              <p className="text-3xl font-bold mb-1">{stats.totalFeedback}</p>
               <p className="text-xs text-muted-foreground">
-                {stats.pendingReviews === 1 ? '1 project' : `${stats.pendingReviews} projects`}
+                {stats.totalFeedback === 1 ? '1 submission' : `${stats.totalFeedback} submissions`}
               </p>
             </div>
             <div className="bg-gradient-card p-6 rounded-xl border border-border shadow-soft">

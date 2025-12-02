@@ -16,7 +16,7 @@ export function ProjectOverviewCard({ description, deliverables, timeline }: Pro
         <div className="space-y-4 text-sm">
           <div>
             <h4 className="font-medium mb-2">Objective</h4>
-            <p className="text-muted-foreground leading-relaxed">
+            <p className="text-muted-foreground leading-relaxed whitespace-pre-wrap">
               {description || 'Complete brand identity redesign including logo, color palette, typography system, and brand guidelines. The new identity should reflect modern tech aesthetics while maintaining approachability.'}
             </p>
           </div>
@@ -58,10 +58,10 @@ export function ProjectOverviewCard({ description, deliverables, timeline }: Pro
                   variant="secondary"
                   className={
                     phase.status === "completed"
-                      ? "bg-muted text-muted-foreground"
+                      ? "bg-green-500/10 text-green-700 dark:text-green-400"
                       : phase.status === "active"
                       ? "bg-primary/10 text-primary"
-                      : ""
+                      : "bg-blue-500/10 text-blue-700 dark:text-blue-400"
                   }
                 >
                   {phase.status}

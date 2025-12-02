@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { MessageSquare, Paperclip, Calendar } from "lucide-react";
+import { MessageSquare, Paperclip, Calendar, FileText } from "lucide-react";
 import { Link } from "react-router-dom";
 
 interface ProjectCardProps {
@@ -11,8 +11,8 @@ interface ProjectCardProps {
   stage: string;
   messages: number;
   files: number;
+  feedback?: number;
   dueDate: string;
-  thumbnail?: string;
 }
 
 const statusConfig = {
@@ -29,28 +29,14 @@ export const ProjectCard = ({
   stage,
   messages,
   files,
+  feedback,
   dueDate,
-  thumbnail,
 }: ProjectCardProps) => {
   const statusStyle = statusConfig[status];
 
   return (
     <Link to={`/project/${id}`}>
       <Card className="group overflow-hidden hover:shadow-medium transition-all duration-300 cursor-pointer border-border">
-        {/* Thumbnail */}
-        <div className="aspect-video bg-gradient-card relative overflow-hidden">
-          {thumbnail ? (
-            <img src={thumbnail} alt={title} className="w-full h-full object-cover" />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center bg-muted">
-              <div className="text-4xl font-bold text-muted-foreground/20">
-                {title.charAt(0).toUpperCase()}
-              </div>
-            </div>
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-        </div>
-
         {/* Content */}
         <div className="p-5 space-y-4">
           {/* Header */}
@@ -82,6 +68,12 @@ export const ProjectCard = ({
               <Paperclip className="h-4 w-4" />
               <span>{files}</span>
             </div>
+            {feedback !== undefined && (
+              <div className="flex items-center gap-1.5">
+                <FileText className="h-4 w-4" />
+                <span>{feedback}</span>
+              </div>
+            )}
             <div className="flex items-center gap-1.5 ml-auto">
               <Calendar className="h-4 w-4" />
               <span>{dueDate}</span>

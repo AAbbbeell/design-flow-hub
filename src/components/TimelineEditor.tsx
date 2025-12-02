@@ -96,10 +96,10 @@ export function TimelineEditor({ projectId, initialTimeline, onTimelineUpdate }:
                   variant="secondary"
                   className={
                     phase.status === "completed"
-                      ? "bg-muted text-muted-foreground"
+                      ? "bg-green-500/10 text-green-700 dark:text-green-400"
                       : phase.status === "active"
                       ? "bg-primary/10 text-primary"
-                      : ""
+                      : "bg-blue-500/10 text-blue-700 dark:text-blue-400"
                   }
                 >
                   {phase.status}

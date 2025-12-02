@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 const navigation = [
   { name: "Dashboard", href: "/", icon: LayoutDashboard },
   { name: "Projects", href: "/projects", icon: FolderKanban },
-  { name: "Messages", href: "/messages", icon: MessageSquare },
+  { name: "Notifications", href: "/messages", icon: MessageSquare },
   { name: "Settings", href: "/settings", icon: Settings },
 ];
 
@@ -44,7 +44,7 @@ export const Sidebar = () => {
           <div className="h-8 w-8 rounded-full bg-gradient-hero" />
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium truncate">Design Admin</p>
-            <p className="text-xs text-muted-foreground truncate">admin@designhub.co</p>
+            <p className="text-xs text-muted-foreground truncate">emekuabel@gmail.com</p>
           </div>
         </div>
       </div>
