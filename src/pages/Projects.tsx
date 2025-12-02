@@ -208,7 +208,7 @@ const Projects = () => {
               </Dialog>
             </div>
             
-            <p className="text-xs text-muted-foreground text-center lg:hidden">
+            <p className="text-sm text-muted-foreground text-center lg:hidden">
               Browse and manage all projects in one place
             </p>
             
