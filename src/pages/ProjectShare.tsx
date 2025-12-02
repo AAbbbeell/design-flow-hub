@@ -269,36 +269,36 @@ const ProjectShare = () => {
   return (
     <main className="max-w-4xl mx-auto p-4 sm:p-8">
       <header className="mb-6">
-        <div className="flex flex-col sm:flex-row items-start justify-between gap-4 mb-4">
-          <div className="flex-1 min-w-0 w-full">
-            <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-2">
+        <div className="flex flex-col gap-4 mb-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               <h1 className="text-xl sm:text-2xl font-bold">{project.title}</h1>
               <Badge className="bg-primary/10 text-primary">{project.status}</Badge>
-              <Badge variant="secondary">Shared Project</Badge>
+              <Badge variant="secondary" className="bg-primary/10 text-primary">Shared Project</Badge>
             </div>
-
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6 text-sm">
-              <div>
-                <span className="text-muted-foreground">Client: </span>
-                <span className="font-medium">{project.client_name || 'N/A'}</span>
-              </div>
-              <div>
-                <span className="text-muted-foreground">Stage: </span>
-                <span className="font-medium">{currentStage}</span>
-              </div>
-              <div>
-                <span className="text-muted-foreground">Due: </span>
-                <span className="font-medium">
-                  {project.due_date ? format(new Date(project.due_date), 'MMM dd, yyyy') : 'No due date'}
-                </span>
-              </div>
-            </div>
+            
+            <Button size="sm" variant="outline" onClick={handleLock} className="shrink-0">
+              <LogOut className="h-4 w-4 sm:mr-2" />
+              <span className="hidden sm:inline">Lock</span>
+            </Button>
           </div>
 
-          <Button size="sm" variant="outline" onClick={handleLock} className="w-full sm:w-auto">
-            <LogOut className="h-4 w-4 mr-2" />
-            Lock
-          </Button>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            <div>
+              <span className="text-muted-foreground">Client: </span>
+              <span className="font-medium">{project.client_name || 'N/A'}</span>
+            </div>
+            <div>
+              <span className="text-muted-foreground">Stage: </span>
+              <span className="font-medium">{currentStage}</span>
+            </div>
+            <div>
+              <span className="text-muted-foreground">Due: </span>
+              <span className="font-medium">
+                {project.due_date ? format(new Date(project.due_date), 'MMM dd, yyyy') : 'No due date'}
+              </span>
+            </div>
+          </div>
         </div>
       </header>
 
