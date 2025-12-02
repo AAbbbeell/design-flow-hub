@@ -1,28 +1,50 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { CheckCircle2, XCircle } from "lucide-react";
+import { CheckCircle2, XCircle, Loader2 } from "lucide-react";
 
 const ConfirmEmail = () => {
   const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { toast } = useToast();
 
   useEffect(() => {
     const confirmEmail = async () => {
       try {
-        // Check if user is already confirmed
-        const { data: { user } } = await supabase.auth.getUser();
+        // Get token from URL
+        const token = searchParams.get('token');
+        const type = searchParams.get('type');
+
+        // If there's a token in the URL, Supabase will handle it automatically
+        if (token && type === 'signup') {
+          // Wait a moment for Supabase to process the token
+          await new Promise(resolve => setTimeout(resolve, 1000));
+        }
+
+        // Check if user is confirmed
+        const { data: { user }, error } = await supabase.auth.getUser();
         
-        if (user?.email_confirmed_at) {
+        if (error) {
+          console.error("Auth error:", error);
+          setStatus("error");
+          return;
+        }
+
+        if (user) {
           setStatus("success");
           toast({
             title: "Email confirmed",
             description: "Your email has been successfully verified.",
           });
+          
+          // Auto-redirect to dashboard after 2 seconds
+          setTimeout(() => {
+            navigate("/");
+          }, 2000);
         } else {
           setStatus("error");
         }
@@ -33,13 +55,16 @@ const ConfirmEmail = () => {
     };
 
     confirmEmail();
-  }, [toast]);
+  }, [searchParams, toast, navigate]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-secondary/20 to-background p-4">
       <Card className="w-full max-w-md p-6 sm:p-8 space-y-6 text-center">
         {status === "loading" && (
           <>
+            <div className="flex justify-center">
+              <Loader2 className="h-16 w-16 text-primary animate-spin" />
+            </div>
             <div className="space-y-2">
               <h1 className="text-2xl sm:text-3xl font-bold">Confirming Email...</h1>
               <p className="text-muted-foreground">Please wait while we verify your email.</p>
