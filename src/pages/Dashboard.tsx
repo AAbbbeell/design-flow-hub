@@ -138,7 +138,7 @@ const Dashboard = () => {
         {/* Content */}
         <div className="p-4 sm:p-8 space-y-8">
           {/* Stats */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-gradient-card p-6 rounded-xl border border-border shadow-soft">
               <p className="text-sm text-muted-foreground mb-1">Active Projects</p>
               <p className="text-3xl font-bold mb-1">{stats.activeProjects}</p>
