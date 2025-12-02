@@ -99,10 +99,6 @@ export const MessageThread = ({ messages: initialMessages, projectId, onMessageS
       if (error) throw error;
       
       setNewMessage("");
-      toast({
-        title: "Message sent",
-        description: `Your message has been sent as ${isAdmin ? 'Admin' : 'Client'}.`,
-      });
       
       // Call refetch to get fresh data from Supabase
       onMessageSent?.();
