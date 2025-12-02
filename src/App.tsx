@@ -6,7 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import Dashboard from "./pages/Dashboard";
 import Projects from "./pages/Projects";
-import Messages from "./pages/Messages";
+import Notifications from "./pages/Notifications";
 import ProjectShare from "./pages/ProjectShare";
 import ProjectDetail from "./pages/ProjectDetail";
 import Login from "./pages/Login";
@@ -27,7 +27,7 @@ const App = () => (
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<Signup />} />
             <Route path="/projects" element={<Projects />} />
-            <Route path="/messages" element={<Messages />} />
+            <Route path="/messages" element={<Notifications />} />
             <Route path="/share/:id" element={<ProjectShare />} />
             <Route path="/project/:id" element={<ProjectDetail />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
