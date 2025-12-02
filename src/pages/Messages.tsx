@@ -7,11 +7,12 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Link } from "react-router-dom";
-import { MessageSquare, Search, FileText, Upload } from "lucide-react";
+import { MessageSquare, Search, FileText, Upload, Menu } from "lucide-react";
 import { useState } from "react";
 
 const Messages = () => {
   const [searchQuery, setSearchQuery] = useState("");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const { data: activitiesData, isLoading, error } = useQuery({
     queryKey: ['all-activities'],
@@ -155,13 +156,34 @@ const Messages = () => {
 
   return (
     <div className="flex min-h-screen">
-      <Sidebar />
+      <Sidebar mobileOpen={mobileMenuOpen} onClose={() => setMobileMenuOpen(false)} />
       
-      <main className="flex-1 ml-64">
+      <main className="flex-1 lg:ml-64">
         {/* Header */}
         <header className="sticky top-0 z-10 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-border">
-          <div className="px-8 py-6">
-            <div className="flex items-center gap-3 mb-4">
+          <div className="px-4 sm:px-8 py-6">
+            {/* Mobile header */}
+            <div className="flex items-center gap-3 mb-4 lg:hidden">
+              <button
+                onClick={() => setMobileMenuOpen(true)}
+                className="p-2 hover:bg-secondary rounded-lg shrink-0"
+                aria-label="Open menu"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+              
+              <div className="flex items-center gap-2 flex-1 min-w-0">
+                <MessageSquare className="h-6 w-6 text-primary shrink-0" />
+                <h1 className="text-xl font-bold">Notifications</h1>
+              </div>
+            </div>
+            
+            <p className="text-xs text-muted-foreground text-center mb-4 lg:hidden">
+              Messages, feedback, and file uploads from your projects
+            </p>
+            
+            {/* Desktop header */}
+            <div className="hidden lg:flex items-center gap-3 mb-4">
               <MessageSquare className="h-8 w-8 text-primary" />
               <div>
                 <h1 className="text-3xl font-bold">Notifications</h1>
@@ -173,7 +195,7 @@ const Messages = () => {
 
             {/* Search */}
             <div className="flex items-center gap-3 mt-4">
-              <div className="relative flex-1 max-w-md">
+              <div className="relative flex-1 sm:max-w-md">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Search activities..."
@@ -187,7 +209,7 @@ const Messages = () => {
         </header>
 
         {/* Content */}
-        <div className="p-8">
+        <div className="p-4 sm:p-8">
           {error ? (
             <div className="text-center py-12">
               <div className="text-destructive mb-2 font-semibold">Error loading activities</div>
@@ -198,7 +220,7 @@ const Messages = () => {
               <div className="text-muted-foreground">Loading activities...</div>
             </div>
           ) : filteredActivities && filteredActivities.length > 0 ? (
-            <div className="space-y-3 max-w-4xl">
+            <div className="space-y-3 w-full max-w-4xl mx-auto">
               {/* Results count */}
               <div className="text-sm text-muted-foreground mb-4">
                 Showing {filteredActivities.length} activit{filteredActivities.length !== 1 ? 'ies' : 'y'}
@@ -208,9 +230,9 @@ const Messages = () => {
               {filteredActivities.map((activity: any) => (
                 <Card 
                   key={`${activity.type}-${activity.id}`}
-                  className="p-5 hover:shadow-md hover:border-primary/20 transition-all"
+                  className="p-4 sm:p-5 hover:shadow-md hover:border-primary/20 transition-all"
                 >
-                  <div className="flex gap-4">
+                  <div className="flex gap-3 sm:gap-4">
                     {/* Icon/Avatar */}
                     {activity.type === 'message' ? (
                       <Avatar className="h-10 w-10 shrink-0">
