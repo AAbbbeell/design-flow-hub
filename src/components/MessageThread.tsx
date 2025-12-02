@@ -172,10 +172,7 @@ export const MessageThread = ({ messages: initialMessages, projectId, onMessageS
             }}
             className="min-h-[100px] resize-none"
           />
-          <div className="flex justify-between items-center">
-            <span className="text-xs text-muted-foreground">
-              Press Enter to send, Shift+Enter for new line
-            </span>
+          <div className="flex justify-end items-center">
             <Button
               onClick={handleSend}
               disabled={isSending || !newMessage.trim()}

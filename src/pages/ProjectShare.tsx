@@ -206,9 +206,9 @@ const ProjectShare = () => {
   if (!isUnlocked) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-muted/30 p-4">
-        <Card className="w-full max-w-md p-6">
+        <Card className="w-full max-w-md p-4 sm:p-6">
           <div className="text-center mb-6">
-            <h1 className="text-2xl font-bold mb-2">Project Access</h1>
+            <h1 className="text-xl sm:text-2xl font-bold mb-2">Project Access</h1>
             <p className="text-sm text-muted-foreground">
               Enter the password to view this project
             </p>
@@ -244,9 +244,9 @@ const ProjectShare = () => {
   // Main Project View (when unlocked)
   if (projectNotFound) {
     return (
-      <main className="max-w-4xl mx-auto p-8">
+      <main className="max-w-4xl mx-auto p-4 sm:p-8">
         <div className="text-center py-12 space-y-4">
-          <h2 className="text-2xl font-bold">Project Not Found</h2>
+          <h2 className="text-xl sm:text-2xl font-bold">Project Not Found</h2>
           <p className="text-muted-foreground">This project doesn't exist or you don't have access to it.</p>
           <Button onClick={() => window.location.reload()} variant="outline">
             Try Again
@@ -258,7 +258,7 @@ const ProjectShare = () => {
 
   if (!project) {
     return (
-      <main className="max-w-4xl mx-auto p-8">
+      <main className="max-w-4xl mx-auto p-4 sm:p-8">
         <div className="text-center py-12">
           <p className="text-muted-foreground">Loading project...</p>
         </div>
@@ -267,16 +267,17 @@ const ProjectShare = () => {
   }
 
   return (
-    <main className="max-w-4xl mx-auto p-8">
+    <main className="max-w-4xl mx-auto p-4 sm:p-8">
       <header className="mb-6">
-        <div className="flex items-start justify-between gap-4 mb-4">
-          <div className="flex-1">
-            <div className="flex items-center gap-3 mb-2">
-              <h1 className="text-2xl font-bold">{project.title}</h1>
-              <Badge className="bg-primary/10 text-primary">Shared Project</Badge>
+        <div className="flex flex-col sm:flex-row items-start justify-between gap-4 mb-4">
+          <div className="flex-1 min-w-0 w-full">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-2">
+              <h1 className="text-xl sm:text-2xl font-bold">{project.title}</h1>
+              <Badge className="bg-primary/10 text-primary">{project.status}</Badge>
+              <Badge variant="secondary">Shared Project</Badge>
             </div>
 
-            <div className="flex items-center gap-6 text-sm flex-wrap">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6 text-sm">
               <div>
                 <span className="text-muted-foreground">Client: </span>
                 <span className="font-medium">{project.client_name || 'N/A'}</span>
@@ -294,7 +295,7 @@ const ProjectShare = () => {
             </div>
           </div>
 
-          <Button size="sm" variant="outline" onClick={handleLock}>
+          <Button size="sm" variant="outline" onClick={handleLock} className="w-full sm:w-auto">
             <LogOut className="h-4 w-4 mr-2" />
             Lock
           </Button>
@@ -302,7 +303,7 @@ const ProjectShare = () => {
       </header>
 
       <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList className="bg-muted">
+        <TabsList className="bg-muted w-full sm:w-auto overflow-x-auto flex">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="messages" onClick={markAsRead}>
             Messages
