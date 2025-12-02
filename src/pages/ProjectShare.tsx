@@ -104,9 +104,10 @@ const ProjectShare = () => {
         setProjectPassword(data.share_password);
         console.log('Fetched password from database:', data.share_password);
       } else {
-        console.log('No password set for this project - granting direct access');
+        console.log('No password set for this project (field is null/empty)');
         setProjectPassword('');
-        setIsUnlocked(true); // Auto-unlock if no password is set
+        // If no password is set, grant access immediately
+        setIsUnlocked(true);
       }
     } catch (err) {
       console.error('Error fetching project password:', err);
@@ -131,8 +132,22 @@ const ProjectShare = () => {
     const trimmedPassword = password.trim();
     const trimmedProjectPassword = projectPassword.trim();
 
-    if (trimmedPassword === trimmedProjectPassword && trimmedProjectPassword !== '') {
-      // Store authentication in sessionStorage with timestamp
+    // Allow access if no password is set OR if password matches
+    if (!trimmedProjectPassword || trimmedProjectPassword === '') {
+      // No password set, grant access
+      const storageKey = `project_auth_${projectId}`;
+      const authData = {
+        timestamp: Date.now()
+      };
+      sessionStorage.setItem(storageKey, JSON.stringify(authData));
+      
+      setIsUnlocked(true);
+      toast({
+        title: "Access Granted",
+        description: "You can now view the project.",
+      });
+    } else if (trimmedPassword === trimmedProjectPassword) {
+      // Password matches, grant access
       const storageKey = `project_auth_${projectId}`;
       const authData = {
         timestamp: Date.now()
