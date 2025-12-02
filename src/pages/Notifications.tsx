@@ -178,7 +178,7 @@ const Notifications = () => {
               </div>
             </div>
             
-            <p className="text-xs text-muted-foreground text-center mb-4 lg:hidden">
+            <p className="text-sm text-muted-foreground text-center mb-4 lg:hidden">
               Messages, feedback, and file uploads from your projects
             </p>
             
@@ -187,7 +187,7 @@ const Notifications = () => {
               <MessageSquare className="h-8 w-8 text-primary" />
               <div>
                 <h1 className="text-3xl font-bold">Notifications</h1>
-                <p className="text-muted-foreground text-sm">
+                <p className="text-muted-foreground ">
                   Messages, feedback, and file uploads from your projects
                 </p>
               </div>
