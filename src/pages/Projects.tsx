@@ -74,7 +74,6 @@ const Projects = () => {
           due_date: dueDate || null,
           client_id: user?.id,
           status: 'active',
-          stage: 'discovery',
           share_password: sharePassword
         });
       

@@ -18,20 +18,6 @@ import { useProjectMessages } from "@/hooks/use-project-messages";
 import { useUnreadMessages } from "@/hooks/use-unread-messages";
 import type { Project, TimelinePhase } from "@/types/project";
 
-const mockFeedback = [
-  {
-    id: "1",
-    content: "The logo needs to be more modern and minimalist.",
-    status: "implemented" as const,
-    timestamp: "3 days ago",
-    stage: "Concept Phase",
-  },
-];
-
-const mockFiles = [
-  { name: "Brand_Concept_v2.pdf", size: "2.4 MB", date: "Dec 5, 2025" },
-];
-
 const ProjectShare = () => {
   const params = useParams();
   const projectId = params.id ?? "1";
