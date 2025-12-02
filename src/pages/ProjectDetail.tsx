@@ -182,12 +182,6 @@ const ProjectDetail = () => {
               <Menu className="h-5 w-5" />
               <span className="text-sm">Menu</span>
             </button>
-            <Link to="/">
-              <Button variant="ghost" size="sm" className="mb-4 -ml-2">
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Back to Dashboard
-              </Button>
-            </Link>
             
             <div className="flex flex-col sm:flex-row items-start justify-between gap-4">
               <div className="flex-1 min-w-0">

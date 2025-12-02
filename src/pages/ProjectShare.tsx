@@ -48,8 +48,30 @@ const ProjectShare = () => {
   const [projectNotFound, setProjectNotFound] = useState(false);
   const [currentStage, setCurrentStage] = useState<string>("");
 
-  // Fetch project password on mount
+  // Check for existing session on mount
   useEffect(() => {
+    const storageKey = `project_auth_${projectId}`;
+    const authData = sessionStorage.getItem(storageKey);
+    
+    if (authData) {
+      try {
+        const { timestamp } = JSON.parse(authData);
+        const now = Date.now();
+        const thirtyMinutes = 30 * 60 * 1000; // 30 minutes in milliseconds
+        
+        // Check if session is still valid (within 30 minutes)
+        if (now - timestamp < thirtyMinutes) {
+          setIsUnlocked(true);
+        } else {
+          // Session expired, clear it
+          sessionStorage.removeItem(storageKey);
+        }
+      } catch (err) {
+        console.error('Error parsing auth data:', err);
+        sessionStorage.removeItem(storageKey);
+      }
+    }
+    
     fetchProjectPassword();
   }, [projectId]);
 
@@ -123,6 +145,13 @@ const ProjectShare = () => {
     const trimmedProjectPassword = projectPassword.trim();
 
     if (trimmedPassword === trimmedProjectPassword && trimmedProjectPassword !== '') {
+      // Store authentication in sessionStorage with timestamp
+      const storageKey = `project_auth_${projectId}`;
+      const authData = {
+        timestamp: Date.now()
+      };
+      sessionStorage.setItem(storageKey, JSON.stringify(authData));
+      
       setIsUnlocked(true);
       toast({
         title: "Access Granted",
@@ -142,6 +171,10 @@ const ProjectShare = () => {
   }
 
   function handleLock() {
+    // Clear sessionStorage on lock
+    const storageKey = `project_auth_${projectId}`;
+    sessionStorage.removeItem(storageKey);
+    
     setIsUnlocked(false);
     setPassword("");
     setProject(null);
