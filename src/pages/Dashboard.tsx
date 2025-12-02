@@ -89,16 +89,33 @@ const Dashboard = () => {
         {/* Header */}
         <header className="sticky top-0 z-10 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-b border-border">
           <div className="px-4 sm:px-8 py-6">
-            {/* Mobile menu button */}
-            <button
-              onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden mb-4 p-2 hover:bg-secondary rounded-lg inline-flex items-center gap-2"
-            >
-              <Menu className="h-5 w-5" />
-              <span className="text-sm">Menu</span>
-            </button>
+            <div className="flex items-center justify-between gap-4 lg:hidden">
+              {/* Mobile menu button */}
+              <button
+                onClick={() => setMobileMenuOpen(true)}
+                className="p-2 hover:bg-secondary rounded-lg"
+                aria-label="Open menu"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+              
+              <h1 className="text-xl font-bold">Dashboard</h1>
+              
+              <Button
+                onClick={handleLogout}
+                variant="outline"
+                size="sm"
+                className="gap-2 shrink-0"
+              >
+                <LogOut className="h-4 w-4" />
+              </Button>
+            </div>
             
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <p className="text-sm text-muted-foreground mt-2 lg:hidden text-center">
+              Manage your design projects and client communications
+            </p>
+            
+            <div className="hidden lg:flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>
                 <h1 className="text-2xl sm:text-3xl font-bold mb-1">Dashboard</h1>
                 <p className="text-sm sm:text-base text-muted-foreground">
