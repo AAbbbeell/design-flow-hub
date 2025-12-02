@@ -23,7 +23,9 @@ const Unauthorized = () => {
         <div className="space-y-2">
           <h1 className="text-2xl sm:text-3xl font-bold">Access Restricted</h1>
           <p className="text-muted-foreground">
-            You don't have permission to access the admin dashboard. Please contact an administrator if you believe this is an error.
+            You don't have permission to access this page. hahaha.
+          </p><p className="text-muted-foreground">
+            Signed... PURPLE BOY
           </p>
         </div>
 
@@ -34,9 +36,6 @@ const Unauthorized = () => {
           >
             Sign Out
           </Button>
-          <p className="text-xs text-muted-foreground">
-            Logged in as a non-admin user
-          </p>
         </div>
       </Card>
     </div>
