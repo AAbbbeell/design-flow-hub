@@ -81,21 +81,14 @@ const ProjectShare = () => {
 
       if (error) {
         console.error('Error fetching project password:', error);
-        toast({
-          title: "Database Error",
-          description: `Failed to fetch project password: ${error.message}`,
-          variant: "destructive",
-        });
+        // Don't show error toast for RLS issues - just set empty password
+        setProjectPassword('');
         return;
       }
 
       if (!data) {
         console.error('No project found with ID:', projectId);
-        toast({
-          title: "Project Not Found",
-          description: "Could not find this project in the database.",
-          variant: "destructive",
-        });
+        setProjectNotFound(true);
         return;
       }
 
@@ -109,11 +102,8 @@ const ProjectShare = () => {
       }
     } catch (err) {
       console.error('Error fetching project password:', err);
-      toast({
-        title: "Error",
-        description: "An unexpected error occurred while fetching the password.",
-        variant: "destructive",
-      });
+      // Don't show error toast - just set empty password
+      setProjectPassword('');
     }
   }
 
