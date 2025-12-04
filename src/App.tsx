@@ -29,7 +29,6 @@ const App = () => (
         <Toaster />
         <Sonner />
         <SpeedInsights />
-        <Analytics />
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
