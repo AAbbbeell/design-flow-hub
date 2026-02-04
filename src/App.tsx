@@ -53,4 +53,4 @@ const App = () => (
 );
 
 export default App;
-ws2
+ws2e
