@@ -73,8 +73,8 @@ const Projects = () => {
       // Upload contract file if provided
       if (contractFile) {
         setUploadingContract(true);
-        const fileExt = contractFile.name.split('.').pop();
-        const fileName = `contracts/${Date.now()}.${fileExt}`;
+        const sanitizedName = contractFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const fileName = `contracts/${sanitizedName}`;
         
         const { data: uploadData, error: uploadError } = await supabase.storage
           .from('project-files')
