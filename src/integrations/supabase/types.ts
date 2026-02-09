@@ -190,6 +190,7 @@ export type Database = {
           access_token: string | null
           client_id: string | null
           client_name: string | null
+          contract_url: string | null
           created_at: string | null
           deliverables: string[] | null
           description: string | null
@@ -206,6 +207,7 @@ export type Database = {
           access_token?: string | null
           client_id?: string | null
           client_name?: string | null
+          contract_url?: string | null
           created_at?: string | null
           deliverables?: string[] | null
           description?: string | null
@@ -222,6 +224,7 @@ export type Database = {
           access_token?: string | null
           client_id?: string | null
           client_name?: string | null
+          contract_url?: string | null
           created_at?: string | null
           deliverables?: string[] | null
           description?: string | null
