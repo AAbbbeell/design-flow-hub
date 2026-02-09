@@ -12,6 +12,7 @@ export interface Project {
   due_date: string | null;
   status: string;
   share_password: string | null;
+  contract_url: string | null;
   deliverables: string[] | null;
   timeline: TimelinePhase[] | null;
   created_at: string;

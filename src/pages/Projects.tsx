@@ -1,12 +1,12 @@
 import { Sidebar } from "@/components/Sidebar";
 import { ProjectCard } from "@/components/ProjectCard";
 import { Button } from "@/components/ui/button";
-import { Plus, Search, Menu } from "lucide-react";
+import { Plus, Search, Menu, FileText, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,6 +21,9 @@ const Projects = () => {
   const [description, setDescription] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [sharePassword, setSharePassword] = useState("");
+  const [contractFile, setContractFile] = useState<File | null>(null);
+  const [uploadingContract, setUploadingContract] = useState(false);
+  const contractInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -65,6 +68,28 @@ const Projects = () => {
 
   const createProjectMutation = useMutation({
     mutationFn: async () => {
+      let contractUrl = null;
+      
+      // Upload contract file if provided
+      if (contractFile) {
+        setUploadingContract(true);
+        const fileExt = contractFile.name.split('.').pop();
+        const fileName = `contracts/${Date.now()}.${fileExt}`;
+        
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from('project-files')
+          .upload(fileName, contractFile);
+
+        if (uploadError) throw uploadError;
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('project-files')
+          .getPublicUrl(fileName);
+        
+        contractUrl = publicUrl;
+        setUploadingContract(false);
+      }
+      
       const { error } = await supabase
         .from('projects')
         .insert({
@@ -74,7 +99,8 @@ const Projects = () => {
           due_date: dueDate || null,
           client_id: user?.id,
           status: 'active',
-          share_password: sharePassword
+          share_password: sharePassword,
+          contract_url: contractUrl
         });
       
       if (error) throw error;
@@ -91,6 +117,8 @@ const Projects = () => {
       setDescription("");
       setDueDate("");
       setSharePassword("");
+      setContractFile(null);
+      setUploadingContract(false);
     },
     onError: (error) => {
       toast({
@@ -198,8 +226,43 @@ const Projects = () => {
                       <p className="text-xs text-muted-foreground">
                         Clients will need this password to access the project via share link
                       </p>
-                    </div>
-                    <Button type="submit" className="w-full" disabled={createProjectMutation.isPending}>
+                    </div>                    <div className="space-y-2">
+                      <Label htmlFor="contract-mobile">Contract Document (Optional)</Label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          ref={contractInputRef}
+                          type="file"
+                          id="contract-mobile"
+                          accept=".pdf,.doc,.docx"
+                          onChange={(e) => setContractFile(e.target.files?.[0] || null)}
+                          className="hidden"
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => contractInputRef.current?.click()}
+                          className="flex-1"
+                        >
+                          <FileText className="h-4 w-4 mr-2" />
+                          {contractFile ? "Change Contract" : "Upload Contract"}
+                        </Button>
+                        {contractFile && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setContractFile(null)}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                      {contractFile && (
+                        <p className="text-xs text-muted-foreground">
+                          Selected: {contractFile.name}
+                        </p>
+                      )}
+                    </div>                    <Button type="submit" className="w-full" disabled={createProjectMutation.isPending}>
                       {createProjectMutation.isPending ? "Creating..." : "Create Project"}
                     </Button>
                   </form>
@@ -284,6 +347,35 @@ const Projects = () => {
                       <p className="text-xs text-muted-foreground">
                         Clients will need this password to access the project via share link
                       </p>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="contract-desktop">Contract Document (Optional)</Label>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => contractInputRef.current?.click()}
+                          className="flex-1"
+                        >
+                          <FileText className="h-4 w-4 mr-2" />
+                          {contractFile ? "Change Contract" : "Upload Contract"}
+                        </Button>
+                        {contractFile && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setContractFile(null)}
+                          >
+                            <X className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
+                      {contractFile && (
+                        <p className="text-xs text-muted-foreground">
+                          Selected: {contractFile.name}
+                        </p>
+                      )}
                     </div>
                     <Button type="submit" className="w-full" disabled={createProjectMutation.isPending}>
                       {createProjectMutation.isPending ? "Creating..." : "Create Project"}

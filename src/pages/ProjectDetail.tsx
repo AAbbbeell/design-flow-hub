@@ -12,9 +12,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft, ExternalLink, Link2, Pencil, Menu } from "lucide-react";
+import { ArrowLeft, ExternalLink, Link2, Pencil, Menu, Upload, FileText } from "lucide-react";
 import { Link, useParams, useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useProjectMessages } from "@/hooks/use-project-messages";
@@ -34,6 +34,9 @@ const ProjectDetail = () => {
   const [editedClient, setEditedClient] = useState('');
   const [editedDescription, setEditedDescription] = useState('');
   const [editedDueDate, setEditedDueDate] = useState('');
+  const [contractFile, setContractFile] = useState<File | null>(null);
+  const [uploadingContract, setUploadingContract] = useState(false);
+  const contractInputRef = useRef<HTMLInputElement>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -99,6 +102,28 @@ const ProjectDetail = () => {
 
   const handleSaveOverview = async () => {
     try {
+      let contractUrl = project?.contract_url;
+      
+      // Upload new contract if provided
+      if (contractFile) {
+        setUploadingContract(true);
+        const fileExt = contractFile.name.split('.').pop();
+        const fileName = `contracts/${Date.now()}.${fileExt}`;
+        
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from('project-files')
+          .upload(fileName, contractFile);
+
+        if (uploadError) throw uploadError;
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('project-files')
+          .getPublicUrl(fileName);
+        
+        contractUrl = publicUrl;
+        setUploadingContract(false);
+      }
+      
       const { error } = await supabase
         .from('projects')
         .update({
@@ -106,6 +131,7 @@ const ProjectDetail = () => {
           client_name: editedClient,
           description: editedDescription,
           due_date: editedDueDate || null,
+          contract_url: contractUrl,
         })
         .eq('id', projectId);
 
@@ -128,10 +154,23 @@ const ProjectDetail = () => {
       }
 
       setIsEditingOverview(false);
+      setContractFile(null);
     } catch (error: any) {
       toast({
         title: "Error",
         description: error.message || "Failed to update project overview",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleViewContract = () => {
+    if (project?.contract_url) {
+      window.open(project.contract_url, '_blank');
+    } else {
+      toast({
+        title: "No Contract",
+        description: "No contract has been uploaded for this project yet.",
         variant: "destructive",
       });
     }
@@ -206,9 +245,24 @@ const ProjectDetail = () => {
                   <Link2 className="h-4 w-4 sm:mr-2" />
                   <span className="hidden sm:inline">Share</span>
                 </Button>
-                <Button variant="outline" size="sm" className="flex-1 sm:flex-none">
-                  <ExternalLink className="h-4 w-4 sm:mr-2" />
-                  <span className="hidden sm:inline">View Contract</span>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={handleViewContract}
+                  className="flex-1 sm:flex-none"
+                  disabled={!project?.contract_url}
+                >
+                  {project?.contract_url ? (
+                    <>
+                      <ExternalLink className="h-4 w-4 sm:mr-2" />
+                      <span className="hidden sm:inline">View Contract</span>
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="h-4 w-4 sm:mr-2" />
+                      <span className="hidden sm:inline">No Contract</span>
+                    </>
+                  )}
                 </Button>
               </div>
             </div>
@@ -385,13 +439,56 @@ const ProjectDetail = () => {
                 onChange={(e) => setEditedDueDate(e.target.value)}
               />
             </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-contract">Contract Document</Label>
+              <div className="space-y-2">
+                {project?.contract_url && (
+                  <div className="flex items-center gap-2 p-2 bg-muted rounded-md">
+                    <FileText className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm flex-1">Current contract uploaded</span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => window.open(project.contract_url!, '_blank')}
+                    >
+                      View
+                    </Button>
+                  </div>
+                )}
+                <div className="flex items-center gap-2">
+                  <input
+                    ref={contractInputRef}
+                    type="file"
+                    id="edit-contract"
+                    accept=".pdf,.doc,.docx"
+                    onChange={(e) => setContractFile(e.target.files?.[0] || null)}
+                    className="hidden"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => contractInputRef.current?.click()}
+                    className="flex-1"
+                  >
+                    <Upload className="h-4 w-4 mr-2" />
+                    {contractFile ? "Change Contract" : project?.contract_url ? "Replace Contract" : "Upload Contract"}
+                  </Button>
+                </div>
+                {contractFile && (
+                  <p className="text-xs text-muted-foreground">
+                    New file: {contractFile.name}
+                  </p>
+                )}
+              </div>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsEditingOverview(false)}>
               Cancel
             </Button>
-            <Button onClick={handleSaveOverview}>
-              Save Changes
+            <Button onClick={handleSaveOverview} disabled={uploadingContract}>
+              {uploadingContract ? "Uploading..." : "Save Changes"}
             </Button>
           </DialogFooter>
         </DialogContent>
