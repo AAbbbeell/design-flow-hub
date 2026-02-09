@@ -28,6 +28,7 @@ export function FilesTabContent({ projectId, canUpload = false }: FilesTabConten
             <input
               ref={fileInputRef}
               type="file"
+              accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.gif,.svg,.zip,.rar,.txt,.xls,.xlsx,.ppt,.pptx"
               className="hidden"
               onChange={handleFileUpload}
             />

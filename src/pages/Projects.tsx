@@ -233,7 +233,7 @@ const Projects = () => {
                           ref={contractInputRef}
                           type="file"
                           id="contract-mobile"
-                          accept=".pdf,.doc,.docx"
+                          accept=".pdf,.doc,.docx,.png,.jpg,.jpeg"
                           onChange={(e) => setContractFile(e.target.files?.[0] || null)}
                           className="hidden"
                         />
