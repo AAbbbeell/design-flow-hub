@@ -12,7 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft, ExternalLink, Link2, Pencil, Menu, Upload, FileText } from "lucide-react";
+import { ArrowLeft, ExternalLink, Link2, Pencil, Menu, Upload, FileText, Trash2 } from "lucide-react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -41,39 +41,40 @@ const ProjectDetail = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  useEffect(() => {
-    async function loadProject() {
-      const { data, error } = await supabase
-        .from('projects')
-        .select('*')
-        .eq('id', projectId)
-        .maybeSingle();
+  const loadProject = async () => {
+    const { data, error } = await supabase
+      .from('projects')
+      .select('*')
+      .eq('id', projectId)
+      .maybeSingle();
 
-      if (error) {
-        console.error('Error loading project:', error);
-        toast({
-          title: "Error",
-          description: `Failed to load project: ${error.message}`,
-          variant: "destructive",
-        });
-      } else if (!data) {
-        console.error('Project not found');
-        toast({
-          title: "Not Found",
-          description: "This project doesn't exist or you don't have access to it.",
-          variant: "destructive",
-        });
+    if (error) {
+      console.error('Error loading project:', error);
+      toast({
+        title: "Error",
+        description: `Failed to load project: ${error.message}`,
+        variant: "destructive",
+      });
+    } else if (!data) {
+      console.error('Project not found');
+      toast({
+        title: "Not Found",
+        description: "This project doesn't exist or you don't have access to it.",
+        variant: "destructive",
+      });
+    } else {
+      setProject(data as unknown as Project);
+      if (data?.timeline && Array.isArray(data.timeline)) {
+        const activePhase = (data.timeline as unknown as TimelinePhase[]).find((phase) => phase.status === 'active');
+        setCurrentStage(activePhase?.stage || 'No active stage');
       } else {
-        setProject(data as unknown as Project);
-        if (data?.timeline && Array.isArray(data.timeline)) {
-          const activePhase = (data.timeline as unknown as TimelinePhase[]).find((phase) => phase.status === 'active');
-          setCurrentStage(activePhase?.stage || 'No active stage');
-        } else {
-          setCurrentStage('No active stage');
-        }
+        setCurrentStage('No active stage');
       }
-      setLoading(false);
     }
+    setLoading(false);
+  };
+
+  useEffect(() => {
     loadProject();
   }, [projectId]);
 
@@ -143,15 +144,7 @@ const ProjectDetail = () => {
       });
 
       // Reload project data
-      const { data } = await supabase
-        .from('projects')
-        .select('*')
-        .eq('id', projectId)
-        .maybeSingle();
-
-      if (data) {
-        setProject(data as unknown as Project);
-      }
+      await loadProject();
 
       setIsEditingOverview(false);
       setContractFile(null);
@@ -171,6 +164,34 @@ const ProjectDetail = () => {
       toast({
         title: "No Contract",
         description: "No contract has been uploaded for this project yet.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleRemoveContract = async () => {
+    if (!confirm('Are you sure you want to remove the contract from this project?')) {
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('projects')
+        .update({ contract_url: null })
+        .eq('id', projectId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Contract Removed",
+        description: "The contract has been removed from this project.",
+      });
+
+      await loadProject();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to remove contract",
         variant: "destructive",
       });
     }
@@ -453,6 +474,14 @@ const ProjectDetail = () => {
                       onClick={() => window.open(project.contract_url!, '_blank')}
                     >
                       View
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleRemoveContract}
+                    >
+                      <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
                   </div>
                 )}
