@@ -19,6 +19,25 @@ export function FilesTabContent({ projectId, canUpload = false }: FilesTabConten
     onSuccess: () => refetch(),
   });
 
+  const handleDownload = async (fileUrl: string, fileName: string) => {
+    try {
+      const response = await fetch(fileUrl);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Download error:', error);
+      // Fallback to opening in new tab
+      window.open(fileUrl, '_blank');
+    }
+  };
+
   return (
     <Card className="p-6">
       <div className="flex items-center justify-between mb-6">
@@ -63,7 +82,7 @@ export function FilesTabContent({ projectId, canUpload = false }: FilesTabConten
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => window.open(file.file_url, '_blank')}
+                  onClick={() => handleDownload(file.file_url, file.name)}
                 >
                   <Download className="h-4 w-4" />
                 </Button>
