@@ -24,6 +24,15 @@ export function useProjectMessages(projectId: string, project?: Project | null, 
 
       if (!messages || messages.length === 0) return [];
 
+      // Fetch project client_name to avoid delay
+      const { data: projectData } = await supabase
+        .from('projects')
+        .select('client_name')
+        .eq('id', projectId)
+        .single();
+
+      const clientName = projectData?.client_name || project?.client_name || 'Client';
+
       const senderIds = [...new Set(messages.map(m => m.sender_id).filter(Boolean))];
 
       const { data: profiles } = await supabase
@@ -38,7 +47,7 @@ export function useProjectMessages(projectId: string, project?: Project | null, 
         let senderName = profile?.full_name || profile?.email || msg.sender_id;
         
         if (!senderName && msg.sender_type === 'client') {
-          senderName = project?.client_name || 'Client';
+          senderName = clientName;
         } else if (!senderName) {
           senderName = 'User';
         }
