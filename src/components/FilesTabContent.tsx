@@ -14,7 +14,7 @@ interface FilesTabContentProps {
 
 export function FilesTabContent({ projectId, canUpload = false }: FilesTabContentProps) {
   const { data: filesData = [], refetch } = useProjectFiles(projectId);
-  const { uploading, fileInputRef, handleFileUpload, deleteFile } = useFileUpload({
+  const { uploading, uploadProgress, fileInputRef, handleFileUpload, deleteFile } = useFileUpload({
     projectId,
     onSuccess: () => refetch(),
   });
@@ -59,7 +59,9 @@ export function FilesTabContent({ projectId, canUpload = false }: FilesTabConten
               disabled={uploading}
             >
               <Upload className="h-4 w-4 mr-2" />
-              {uploading ? "Uploading..." : "Upload File"}
+              {uploading 
+                ? `Uploading ${uploadProgress.current}/${uploadProgress.total}...` 
+                : "Upload File"}
             </Button>
           </div>
         )}
