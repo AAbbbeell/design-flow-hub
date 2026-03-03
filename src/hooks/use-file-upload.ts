@@ -68,9 +68,12 @@ export function useFileUpload({ projectId, onSuccess }: UseFileUploadOptions) {
   };
 
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      await uploadFile(file);
+    const files = event.target.files;
+    if (files && files.length > 0) {
+      // Upload all selected files
+      for (let i = 0; i < files.length; i++) {
+        await uploadFile(files[i]);
+      }
     }
   };
 

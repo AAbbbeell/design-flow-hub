@@ -50,6 +50,7 @@ export function FilesTabContent({ projectId, canUpload = false }: FilesTabConten
               accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.gif,.svg,.zip,.rar,.txt,.xls,.xlsx,.ppt,.pptx"
               className="hidden"
               onChange={handleFileUpload}
+              multiple
             />
             <Button
               size="sm"
