@@ -68,7 +68,7 @@ const ConfirmEmail = () => {
             </div>
           </>
         )}
-        
+
         {status === "success" && (
           <>
             <div className="flex justify-center">
@@ -125,3 +125,4 @@ const ConfirmEmail = () => {
 };
 
 export default ConfirmEmail;
+1
