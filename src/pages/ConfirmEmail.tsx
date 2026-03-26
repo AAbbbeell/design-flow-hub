@@ -125,4 +125,3 @@ const ConfirmEmail = () => {
 };
 
 export default ConfirmEmail;
-1
