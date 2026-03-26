@@ -66,7 +66,6 @@ const ConfirmEmail = () => {
               <h1 className="text-2xl sm:text-3xl font-bold">Confirming Email...</h1>
               <p className="text-muted-foreground">Please wait while we verify your email.</p>
             </div>
-            
           </>
         )}
 
