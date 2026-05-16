@@ -527,3 +527,4 @@ const ProjectDetail = () => {
 };
 
 export default ProjectDetail;
+1
