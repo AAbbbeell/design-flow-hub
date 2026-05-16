@@ -527,4 +527,4 @@ const ProjectDetail = () => {
 };
 
 export default ProjectDetail;
-1r4
+1r46
