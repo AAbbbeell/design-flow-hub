@@ -10,53 +10,35 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "13.0.5"
+    PostgrestVersion: "14.5"
   }
   public: {
     Tables: {
       feedback: {
         Row: {
-          admin_response: string | null
-          category: string | null
-          client_id: string | null
+          client_id: string
           content: string
           created_at: string | null
           id: string
-          priority: string | null
           project_id: string
-          responded_at: string | null
-          responded_by: string | null
-          stage: string | null
           status: string
           updated_at: string | null
         }
         Insert: {
-          admin_response?: string | null
-          category?: string | null
-          client_id?: string | null
+          client_id: string
           content: string
           created_at?: string | null
           id?: string
-          priority?: string | null
           project_id: string
-          responded_at?: string | null
-          responded_by?: string | null
-          stage?: string | null
           status?: string
           updated_at?: string | null
         }
         Update: {
-          admin_response?: string | null
-          category?: string | null
-          client_id?: string | null
+          client_id?: string
           content?: string
           created_at?: string | null
           id?: string
-          priority?: string | null
           project_id?: string
-          responded_at?: string | null
-          responded_by?: string | null
-          stage?: string | null
           status?: string
           updated_at?: string | null
         }
@@ -116,10 +98,7 @@ export type Database = {
           content: string
           created_at: string | null
           id: string
-          is_read: boolean | null
           project_id: string
-          read_at: string | null
-          read_by: string | null
           sender_id: string
           sender_type: string
         }
@@ -127,10 +106,7 @@ export type Database = {
           content: string
           created_at?: string | null
           id?: string
-          is_read?: boolean | null
           project_id: string
-          read_at?: string | null
-          read_by?: string | null
           sender_id: string
           sender_type: string
         }
@@ -138,10 +114,7 @@ export type Database = {
           content?: string
           created_at?: string | null
           id?: string
-          is_read?: boolean | null
           project_id?: string
-          read_at?: string | null
-          read_by?: string | null
           sender_id?: string
           sender_type?: string
         }
@@ -162,7 +135,6 @@ export type Database = {
           email: string
           full_name: string | null
           id: string
-          role: string | null
           updated_at: string | null
         }
         Insert: {
@@ -171,7 +143,6 @@ export type Database = {
           email: string
           full_name?: string | null
           id: string
-          role?: string | null
           updated_at?: string | null
         }
         Update: {
@@ -180,7 +151,6 @@ export type Database = {
           email?: string
           full_name?: string | null
           id?: string
-          role?: string | null
           updated_at?: string | null
         }
         Relationships: []
@@ -190,14 +160,11 @@ export type Database = {
           access_token: string | null
           client_id: string | null
           client_name: string | null
-          contract_url: string | null
           created_at: string | null
-          deliverables: string[] | null
           description: string | null
           due_date: string | null
           id: string
           last_accessed_at: string | null
-          share_password: string | null
           status: string
           timeline: Json | null
           title: string
@@ -207,14 +174,11 @@ export type Database = {
           access_token?: string | null
           client_id?: string | null
           client_name?: string | null
-          contract_url?: string | null
           created_at?: string | null
-          deliverables?: string[] | null
           description?: string | null
           due_date?: string | null
           id?: string
           last_accessed_at?: string | null
-          share_password?: string | null
           status?: string
           timeline?: Json | null
           title: string
@@ -224,14 +188,11 @@ export type Database = {
           access_token?: string | null
           client_id?: string | null
           client_name?: string | null
-          contract_url?: string | null
           created_at?: string | null
-          deliverables?: string[] | null
           description?: string | null
           due_date?: string | null
           id?: string
           last_accessed_at?: string | null
-          share_password?: string | null
           status?: string
           timeline?: Json | null
           title?: string
@@ -294,12 +255,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -323,11 +284,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -348,11 +309,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -373,11 +334,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -390,11 +351,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
