@@ -25,7 +25,7 @@ import type { Project, TimelinePhase } from "@/types/project";
 const ProjectDetail = () => {
   const params = useParams();
   const projectId = params.id ?? "1";
-  const shareUrl = typeof window !== "undefined" ? `${window.location.origin}/share/${projectId}` : "";
+  const shareUrl = `https://project.abconnecttech.com/share/${projectId}`;
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
   const [currentStage, setCurrentStage] = useState('No active stage');
