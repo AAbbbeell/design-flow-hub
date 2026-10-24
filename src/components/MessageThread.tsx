@@ -183,3 +183,4 @@ export const MessageThread = ({ messages: initialMessages, projectId, onMessageS
     </div>
   );
 };
+1
